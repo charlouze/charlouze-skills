@@ -1,7 +1,8 @@
 # Les aides communes des tests qui préparent un monde JSON pour le `gh` simulé :
 # `scripts/stack.bats`, `scripts/threads.bats`,
-# `skills/rework-stack/scripts/rework-stack.bats` et
-# `skills/guided-review/scripts/guided-review.bats`, qui les chargent par `source`.
+# `skills/rework-stack/scripts/rework-stack.bats`,
+# `skills/guided-review/scripts/guided-review.bats` et
+# `skills/finalize-stack/scripts/closing-links.bats`, qui les chargent par `source`.
 
 # Place le `gh` simulé en tête du PATH, avec un monde vide, rien de posté et
 # aucun jeton vu.
