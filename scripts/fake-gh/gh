@@ -125,7 +125,7 @@ items() { # opération
   case $1 in
     LayerThreads)
       j -c --argjson n "${vars[number]}" --argjson size "$size" '.prs[] | select(.number == $n) | [.threads[] | {
-        id, isResolved, path, line, originalLine,
+        id, isResolved, path, startLine, line, originalStartLine, originalLine,
         comments: {totalCount: (.comments | length), nodes: .comments[:$size]}
       }]' "$world"
       ;;

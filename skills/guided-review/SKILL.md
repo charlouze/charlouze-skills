@@ -15,12 +15,12 @@ Write in the project's documents language.
 
 `bash <this skill's directory>/scripts/guided-review.sh`, whose header gives its commands, outputs and codes. It is the only way the guided review reads the threads and posts the verdicts.
 
-- `notes <PR>`: the stack, bottom to top, each layer either `skipped` or with its `source` and its **threads to judge** (`notes`): points of attention (`note`, with their `rank`) and a rework's answers to the human's threads (`answer`).
+- `notes <PR>`: the stack, bottom to top, each layer either `skipped` or with its `source` and its `notes`, in one ranking: every **point of attention** of the layer, from its threads or its body, by `rank`, then a rework's answers to the human's threads (`answer`). A point is anchored (`note`, with its `path`, `start` and `line`) or free (`free`); an entry with an `id` is a **thread to judge**, one without lives in the body, its `text` given.
 - `submit <PR> <file>`: posts one layer's review from a submission file.
 
 **The script acts under the human's identity, always.** It drops `GH_TOKEN` and `GITHUB_TOKEN` itself, so `gh` falls back on the human's own account. Run it as your instructions run any `gh` command, identity wrapper included: the script overrides it. On **code 4**, the identity is not a user: tell the human to log in with `gh auth login`, and stop.
 
-**What you read yourself**, posting nothing: a layer's diff, by `git` (`git fetch`, then `git diff origin/<base>...origin/<head>`), and its PR body (`gh pr view <n> --json body`). A thread's messages come from `notes` only.
+**What you read yourself**, posting nothing: a layer's diff, by `git` (`git fetch`, then `git diff origin/<base>...origin/<head>`), and its PR body (`gh pr view <n> --json body`), for its decisions to settle and its manual checks. The points of attention and a thread's messages come from `notes` only.
 
 ## Steps
 
@@ -38,12 +38,12 @@ Done when you hold `notes`' output with at least one layer to review.
 For each layer that is not `skipped`, in order, read its PR body and list its items, in this order:
 
 1. **Decisions to settle**: each unchecked box, `- [ ] <text>`, of the body's section that holds them. A refused decision can make the points that follow from it moot: say so when you reach them.
-2. **Threads to judge**: the `note`s by `rank`, then the `answer`s, as `notes` gives them. When the layer's `source` is `body`, its points of attention live in the body's section that holds them: present each there, after the decisions, then the `answer`s.
+2. **Points of attention and answers**: the layer's `notes`, in the order `notes` gives them, `free` points included. Do not read the body's section of points of attention yourself: `notes` already gives each of its points once.
 3. **Manual checks**: each unchecked box of the body's section that holds them.
 
 A section written as plain text, without boxes, from a project whose instructions predate them: present it whole, item by item, every time; nothing in it can be checked.
 
-Present the items one at a time, loading each one's material only when you reach it: the diff excerpt around its line (for a thread, its `path` and `line`), and the thread's messages. For each, say what is at stake, give your opinion, and take the human's verdict. For a manual check, tell the human what to run and what to look at, and take what they observed. The human's verdict prevails over your opinion.
+Present the items one at a time, loading each one's material only when you reach it: for an anchored point or an answer, the diff excerpt around its range (`path`, from `start` to `line`), and the thread's messages or the point's `text`; for a free point, its `text`. For each, say what is at stake, give your opinion, and take the human's verdict. For a manual check, tell the human what to run and what to look at, and take what they observed. The human's verdict prevails over your opinion.
 
 Done when every item of the layer has its verdict.
 
@@ -55,8 +55,8 @@ Turn the verdicts into the submission file, by this table:
 |---|---|---|
 | thread to judge | ok | its id in `resolve` |
 | thread to judge | a change | the request in `replies`, `{"thread": "<id>", "body": "…"}` |
-| point of attention from the body | ok | nothing |
-| point of attention from the body | a change | the request in `body`, quoting the point |
+| point of attention without `id`, from the body | ok | nothing |
+| point of attention without `id`, from the body | a change | the request in `body`, quoting the point |
 | decision to settle | accepted | its exact text in `checks` |
 | decision to settle | refused | the refusal and its reason in `body` |
 | manual check | passed | its exact text in `checks` |
