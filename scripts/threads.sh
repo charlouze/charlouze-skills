@@ -10,9 +10,10 @@
 #                à placer en tête d'un filtre qui reçoit `--arg mark "$mark"`
 #   threads <numéro>
 #                les fils de revue d'une PR, un objet JSON par ligne, chacun
-#                {id, isResolved, path, line, originalLine, comments: {totalCount,
-#                nodes: [{author: {login}, body, url, createdAt}, …]}}, tous ses
-#                messages compris, pagination comprise
+#                {id, isResolved, path, startLine, line, originalStartLine,
+#                originalLine, comments: {totalCount, nodes: [{author: {login},
+#                body, url, createdAt}, …]}}, tous ses messages compris,
+#                pagination comprise
 #   pr_connection <numéro> <opération> <connexion> <champs>
 #                les nœuds d'une connexion d'une PR (`reviewThreads`, `reviews`,
 #                `comments`…), un objet JSON par ligne, toutes les pages lues ;
@@ -47,7 +48,7 @@ pr_connection() { # numéro opération connexion champs
 threads() { # numéro
   local thread longer
   pr_connection "$1" LayerThreads reviewThreads '
-    id isResolved path line originalLine
+    id isResolved path startLine line originalStartLine originalLine
     comments(first: 100) { totalCount nodes { author { login } body url createdAt } }' \
     | while IFS= read -r thread; do
       # Un fil plus long qu'une page : ses messages sont relus, tous.
