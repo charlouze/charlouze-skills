@@ -84,13 +84,9 @@ _Avoid_ : série, lot, boucle
 Un ticket qui doit être poussé avant qu'un autre démarre : natif quand il est déclaré sur l'issue, déduit quand l'enchaînement de `/implement` le tire des tickets et du code.
 _Avoid_ : dépendance, prérequis
 
-**Arbitrage** (*Ruling*) :
-Une décision que l'agent prend sans l'humain mais qu'il lui soumet dans la PR, « à trancher », avec sa raison et ce qu'elle coûte si elle est fausse. Approuver la PR la tranche.
-_Avoid_ : ruling, choix d'implémentation
-
-**Point d'attention** (*Review note*) :
-Un endroit du diff où le relecteur, en le lisant seul, pourrait passer à côté de quelque chose ou ne pas être d'accord, que l'agent lui signale sur sa ligne.
-_Avoid_ : remarque, note de revue
+**Point d'attention** (*Point of attention*) :
+Ce que l'agent soumet au jugement du relecteur dans une PR : un endroit où, en lisant le diff seul, il pourrait passer à côté de quelque chose ou ne pas être d'accord, ou une décision que l'agent a prise sans l'humain, avec sa raison et ce qu'elle coûte si elle est fausse. Il est ancré quand il porte sur une plage d'une ou de plusieurs lignes d'un fichier du diff, libre sinon. Approuver la PR le tranche.
+_Avoid_ : arbitrage, décision à trancher, remarque, note de revue
 
 **Vérification manuelle** (*Manual check*) :
 Ce que l'humain vérifie à la main sur une couche, parce que ni les tests ni la revue ne le prouvent.
