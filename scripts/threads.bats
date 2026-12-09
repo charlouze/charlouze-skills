@@ -51,7 +51,7 @@ thread() { # identifiant auteur corps…
 
   run threads 1
   assert_eq 0 "$status" "status"
-  assert_eq '{"id":"T1","isResolved":false,"path":"a.sh","line":3,"originalLine":3,"comments":{"totalCount":2,"nodes":[{"author":{"login":"alice"},"body":"one","url":"https://github.com/o/r/one","createdAt":"2026-01-01T00:00:00Z"},{"author":{"login":"app/agent"},"body":"'"$mark"' two","url":"https://github.com/o/r/'"$mark"' two","createdAt":"2026-01-01T00:00:00Z"}]}}' \
+  assert_eq '{"id":"T1","isResolved":false,"path":"a.sh","startLine":null,"line":3,"originalStartLine":null,"originalLine":3,"comments":{"totalCount":2,"nodes":[{"author":{"login":"alice"},"body":"one","url":"https://github.com/o/r/one","createdAt":"2026-01-01T00:00:00Z"},{"author":{"login":"app/agent"},"body":"'"$mark"' two","url":"https://github.com/o/r/'"$mark"' two","createdAt":"2026-01-01T00:00:00Z"}]}}' \
     "$(head -n 1 <<<"$output")" "first thread"
   assert_eq '["T2",["three"]]' "$(sed -n 2p <<<"$output" | j -c '[.id, [.comments.nodes[].body]]')" "second thread"
   assert_eq 2 "$(wc -l <<<"$output" | tr -d ' ')" "one line per thread"
