@@ -82,14 +82,18 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
 - **Departing from the design.** An implementer may depart from the change spec's design, as a point of attention. When the departure touches what a later ticket depends on, it also corrects the design in the change spec, where later implementers read it.
 - **Off the ticket.** A drift spotted outside the ticket becomes at once an issue, as the `Drift` section of `docs/agents/triage-labels.md` says, and the pull request cites it. The layer keeps to its ticket: the issue is worked after the run.
 - **Main repository at the end.** When you noted its branch at launch, switch it back to that branch, and apply the stash set aside then, if any, dropping it once applied. When it has changes by then, touch nothing.
-- **Report.** End the run with one comment on the change spec, giving:
+- **Report.** End the run with one comment on the change spec, in two parts, each under its own heading in the documents language. First, what happened:
   - the stack, by the link `gh stack link` prints (a single ticket's pull request, by its own link), and each layer: its ticket's title and its pull request's link;
-  - each point of attention, with its layer, and the manual checks to make;
+  - each point of attention, with its layer;
   - each layer with many points of attention, beyond about five: its ticket was likely too big, or underspecified;
   - the stopped tickets: each one's question and its draft layer's link;
   - each ticket not taken, with its reason, and its branch when it holds work;
-  - when the main repository was left with changes at the end: the branch it is on, and the stash that holds the changes set aside at launch, if any;
-  - last, the command `/guided-review <top pull request>`, to run in a new session.
+  - when the main repository was left with changes at the end: the branch it is on, and the stash that holds the changes set aside at launch, if any.
+
+  Then, what comes next:
+  - what holds back the merge: each half-delivered behaviour, as "do not merge without <ticket>", and each draft layer, with the stopped ticket whose question awaits its answer; or that nothing does;
+  - the manual checks to make, each with its layer;
+  - last, the next command to run, `/guided-review <top pull request>`, in a new session.
 
   Your final message points at that comment.
 
@@ -120,7 +124,7 @@ When you run `/implement` with two or more ticket references, deliver those tick
   - **`Departing from the design`**: depart from the ticket's text, as a point of attention; there is no design to correct;
   - **`Draft layer`**: its body names its ticket without a closing keyword, and once it is open, comment its link on the stopped ticket: that is how the relaunch finds it;
   - **`Relaunch`**: when a ticket the human names has an open draft layer, finish that layer first, as the clause says, then stack the other tickets on top; otherwise, start a new stack from `main`;
-  - **`Report`**: your final message in the session, since no change spec can carry it, with the inferred blockers and their reasons besides. The points of attention and the manual checks stay in the pull requests too, and a stopped ticket's question in its comment.
+  - **`Report`**: your final message in the session, since no change spec can carry it, in the same two parts, the first also giving the inferred blockers and their reasons. The points of attention and the manual checks stay in the pull requests too, and a stopped ticket's question in its comment.
 
 ### Autonomous triage with `triage`
 
