@@ -1,13 +1,13 @@
 ---
 name: guided-review
-description: Review a whole stack of PRs with the human: read every layer first, present all its items at once in a strict format (manual checks first, then each layer's points of attention and a rework's answers), collect the human's verdicts in any order, then show the submission of the whole stack and post one GitHub review per layer, bottom up, under the human's name, when they say so.
+description: Review a whole stack of PRs with the human: read every layer first, present all its items at once in a strict format (the trivial ones in one line each, then in full those that need the human's judgement: manual checks first, then each layer's points of attention and a rework's answers), collect the human's verdicts in any order, then show the submission of the whole stack and post one GitHub review per layer, bottom up, under the human's name, when they say so.
 argument-hint: "[a PR of the stack]"
 disable-model-invocation: true
 ---
 
 # Guided review
 
-A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. For each item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
+A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
 
 Write in the project's documents language, except the format's fixed marks and words, written exactly as below whatever that language: a bb plugin reads them to show the review (ADR 0007). The human reads them too: keep to them even outside bb.
 
@@ -44,7 +44,15 @@ Done when you hold the numbered list of every item of the stack, with at least o
 
 ### 2. Present the items
 
-Present every item, in the list's order, each in this format, items separated by a line `---`:
+Sort the items first, so that the human's attention goes where it is needed. An item is **trivial** when you propose `ok`, you have checked what it says against the diff, a wrong verdict would cost next to nothing, and it leaves the human nothing to choose. Never trivial: a `vérification`, which only the human can do; a point that says not to merge, or that comes with an ADR proposal; a body point and a thread that may be the same point; a thread whose rework answered by a question or a disagreement. In doubt, it is not trivial.
+
+Open on the trivial items, when there are any, those of the whole stack in one list, one line each, in the list's order:
+
+```markdown
+- 🔎 **E<n>** - **<title>** : <kind> · #<PR> · `<path>:<start>-<end>` ➡️ ok : <why it is trivial>
+```
+
+Then present every other item in full, in the list's order, each in this format, items separated by a line `---`:
 
 ````markdown
 🔎 **E<n>** - **<title>** : <kind> · #<PR> · `<path>:<start>-<end>`
@@ -63,23 +71,27 @@ Present every item, in the list's order, each in this format, items separated by
 ➡️ <the proposed verdict>
 ````
 
-- **The header.** `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them and a colon after. `<kind>` is one of `point ancré` (an anchored point), `point libre` (a free point, an old decision to settle included), `fil` (a human's thread a rework answered) or `vérification` (a manual check). The ` · `<path>:<start>-<end>`` part, both line numbers even when equal, is for a `point ancré` or a `fil` only. Nothing else goes in the header.
+- **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them and a colon after. `<kind>` is one of `point ancré` (an anchored point), `point libre` (a free point, an old decision to settle included), `fil` (a human's thread a rework answered) or `vérification` (a manual check). The ` · `<path>:<start>-<end>`` part, both line numbers even when equal, is for a `point ancré` or a `fil` only. Nothing else goes in the header.
 - **A `point ancré` or a `fil`**: the excerpt of the layer's diff around the range (`path`, from `start` to `line`), in a code block, then your notes, each anchored to the line or the range of lines of the file it comments, `- L<n> : …` or `- L<n>-<m> : …`. What the item says goes first, in notes on its range, so that it reads apart from yours: each message of a thread, a `point ancré`'s included, in a note of its own that opens on its author, `- L<n>-<m> : **<author>** : <message>`, its mark and rank `🤖 <n>/<m>` kept; the `text` of a `point ancré` from the body, in a note that opens on its mark and rank, `- L<n>-<m> : 🤖 <n>/<m> <text>`. Your own notes carry neither author nor mark.
 - **A `point libre`**: no excerpt and no notes; the `**Enjeu**` opens on what the point says, its mark and rank first, `**Enjeu** : 🤖 <n>/<m> <text>`, then gives your stake in a paragraph of its own. An old decision to settle has no mark: its `**Enjeu**` opens on its box's text.
 - **The mark and rank** of a body point are those its `check` opens on, else those its line carries in the body, as written there: `🤖` alone when the point has no rank.
 - **A `vérification`**: no excerpt and no notes, but `**À lancer** : <what to run>` and `**À regarder** : <what to look at>`, before the `**Enjeu**`.
-- **The proposed verdict**, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`; for a `vérification`, `➡️ ok si <what must be seen>`. A refused point can make later ones moot: say so in their `**Avis**`.
+- **The proposed verdict** of an item in full, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`; for a `vérification`, `➡️ ok si <what must be seen>`. A refused point can make later ones moot: say so in their `**Avis**`.
 
-You may spread the items over several messages, by layer for instance: they form one series, numbered on, until the human answers.
+You may spread the items over several messages, by layer for instance: they form one series until the human answers.
 
-Done when every item of the list is presented.
+Every item keeps its number from step 1.
+
+Done when every item of the list is presented, in one line or in full.
 
 ### 3. Collect the verdicts
 
 The human writes in these forms, and you understand them typed freely as well:
 
 - **Verdicts**: a message whose lines are each `E<n> : <verdict>`. `oui` adopts the proposed verdict; `en suspens` defers the item; any other text is the verdict itself. For a `vérification`, `oui` gives it passed, and any other text is what the human observed: draw from it the failure, in the human's voice, and confirm it by presenting the item again, its proposed verdict now that failure.
-- **Discussion**: `Sur E<n>, pas encore un verdict : <text>`. Answer in text. Present the item again, under its number and exact title, only when the discussion changes your opinion or your proposed verdict.
+- **The trivial items**: once every item is presented, the human's next message of verdicts accepts each trivial item that is not reopened and that it does not name. When every item is trivial, any go-ahead does.
+- **Reopening**: `Je rouvre E<n>`, on a trivial item, as long as its layer is not posted; a discussion of a trivial item reopens it too, whatever comes out of it. Present it in full, under its number and exact title: it has no verdict until the human gives one.
+- **Discussion**: `Sur E<n>, pas encore un verdict : <text>`. Answer in text. Present an item already shown in full again, under its number and exact title, only when the discussion changes your opinion or your proposed verdict.
 - **Going back**: `Je reviens sur E<n> : <text>`, which replaces the item's verdict, as long as its layer is not posted. On a posted layer, say so.
 - **The state of the review**, whenever asked: the stack; each layer's state (skipped and why, review posted with its link and event, to review); each item with its verdict, sent or not.
 

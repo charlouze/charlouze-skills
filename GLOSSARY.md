@@ -128,6 +128,10 @@ _Avoid_ : recommandation
 Le verdict que l'agent propose pour un élément, et que l'humain adopte d'un « oui ».
 _Avoid_ : recommandation
 
+**Élément trivial** (*Trivial item*) :
+Un élément que l'agent propose d'accepter parce qu'il n'y reste rien à trancher, présenté en une ligne avec la raison, et que l'humain accepte en ne le rouvrant pas.
+_Avoid_ : élément mineur, évident
+
 **Soumission** (*Submission*) :
 Les reviews que la revue guidée poste sur une pile, une par couche, montrées ensemble à l'humain avant qu'il ne les fasse poster.
 _Avoid_ : envoi (celui des verdicts)
