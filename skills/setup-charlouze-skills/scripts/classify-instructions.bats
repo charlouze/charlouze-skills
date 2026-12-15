@@ -179,18 +179,166 @@ V2_BLOCK=${V2_BLOCK/Slice one./Slice two.}
   assert_eq '["stale","'"$v2"'",["'"$v3"'"]]' "$(entry Triage '[.state, .from, [.commits[].sha]]')" "triage"
 }
 
-@test "an edited instruction is kept: edited when the plugin has not changed it since Setup version, edited-stale when it has" {
+@test "an edited instruction is kept when the plugin has not changed it since Setup version, asked when it has, each with the project commits that edited it" {
   v1=$(plugin_version "First" <<<"$V1_BLOCK")
   plugin_version "Second" <<<"$V2_BLOCK" >/dev/null
   publish
-  sed -e 's/<language>/French/' -e "s/<commit>/$v1/" -e 's/Grids: one./Grids: mine./' -e 's/Triage one./Triage mine./' <<<"$V1_BLOCK" \
-    | project_block "Set up and edit"
+  v1_in_project "$v1"
+  sed -i -e 's/Grids: one./Grids: mine./' -e 's/Triage one./Triage mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit grids and triage"
+  edit=$(git -C "$PROJECT" rev-parse HEAD)
+  sed -i -e 's/Triage mine./Triage really mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit triage again"
 
   classify
   assert_eq 0 "$status" "status"
-  assert_eq '["edited-stale","keep","'"$v1"'","Grids: one.","Grids: mine.","Grids: two."]' \
+  assert_eq '["edited-stale","ask","'"$v1"'","Grids: one.","Grids: mine.","Grids: two."]' \
     "$(entry Grids '[.state, .action, .from, .texts.from, .texts.project, .texts.plugin]')" "grids"
+  assert_eq '[{"sha":"'"$edit"'","subject":"Edit grids and triage"}]' "$(entry Grids .projectCommits)" "grids edit"
   assert_eq '["edited","keep","'"$v1"'"]' "$(entry Triage '[.state, .action, .from]')" "triage"
+  assert_eq '["Edit grids and triage","Edit triage again"]' "$(entry Triage '[.projectCommits[].subject]')" "triage edits, oldest first"
+  assert_eq '[]' "$(entry Slicing .projectCommits)" "the setup commit is no edit"
+}
+
+@test "an edit kept by the human is not asked again once Setup version has moved, until the plugin changes it again" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  publish
+  v1_in_project "$v1"
+  sed -i -e 's/Grids: one./Grids: mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit grids"
+  # La relance : Slicing mis à jour, Grids gardée, Setup version passée à v2.
+  sed -i -e 's/Slice one./Slice two./' -e "s/$v1/$v2/" "$PROJECT/CLAUDE.md"
+  project_commit "Rerun the setup"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited","keep","'"$v2"'",["Edit grids"]]' "$(entry Grids '[.state, .action, .from, [.projectCommits[].subject]]')" "kept"
+
+  v3=$(plugin_version "Third" <<<"${V2_BLOCK/Grids: two./Grids: three.}")
+  publish
+  classify
+  assert_eq '["edited-stale","ask","'"$v2"'",["'"$v3"'"]]' "$(entry Grids '[.state, .action, .from, [.commits[].sha]]')" "asked again"
+}
+
+# Un bloc dont la section a trois paragraphes, pour les fusions.
+LONG_BLOCK='## charlouze-skills
+
+Language of produced documents: <language>
+
+Setup version: <commit>
+
+### Slicing
+
+Slice one.
+
+Middle.
+
+End one.
+'
+
+@test "an edit made at install, in the commit of the instruction, starts from the closest version, and merges without conflict" {
+  v1=$(plugin_version "First" <<<"$LONG_BLOCK")
+  v2=$(plugin_version "Second" <<<"${LONG_BLOCK/End one./End two.}")
+  publish
+  sed -e 's/<language>/French/' -e '/^Setup version/d' -e 's/Slice one./Slice mine./' <<<"$LONG_BLOCK" | project_block "Set up and edit"
+  set_up=$(git -C "$PROJECT" rev-parse HEAD)
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","ask","'"$v1"'",["'"$v2"'"],["'"$set_up"'"]]' \
+    "$(entry Slicing '[.state, .action, .from, [.commits[].sha], [.projectCommits[].sha]]')" "slicing"
+  assert_eq '{"text":"### Slicing\n\nSlice mine.\n\nMiddle.\n\nEnd two.","conflicts":0}' "$(entry Slicing .merge)" "merge"
+}
+
+@test "an edit made after install, without Setup version, starts from the version the project first committed, and a conflicting merge is given as git merge-file marks it" {
+  v1=$(plugin_version "First" <<<"$LONG_BLOCK")
+  publish
+  sed -e 's/<language>/French/' -e '/^Setup version/d' <<<"$LONG_BLOCK" | project_block "Set up"
+  # La retouche ressemble plus à v2 qu'à v1.
+  sed -i -e 's/Slice one./Slice mine./' -e 's/End one./End two./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit slicing"
+  v2=$(plugin_version "Second" <<<"$(sed -e 's/Slice one./Slice two./' -e 's/End one./End two./' <<<"$LONG_BLOCK")")
+  publish
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","'"$v1"'",["Edit slicing"]]' "$(entry Slicing '[.state, .from, [.projectCommits[].subject]]')" "slicing"
+  assert_eq '{"text":"### Slicing\n\n<<<<<<< project\nSlice mine.\n=======\nSlice two.\n>>>>>>> plugin\n\nMiddle.\n\nEnd two.","conflicts":1}' \
+    "$(entry Slicing .merge)" "merge"
+}
+
+@test "an instruction removed by a project commit is removed, asked, with that commit; one never set is missing" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Add run" <<<"${V1_BLOCK/Grids: one./Grids: one.
+
+Run: new.}")
+  publish
+  v1_in_project "$v1"
+  sed -i -e '/^### Triage/,$d' "$PROJECT/CLAUDE.md"
+  project_commit "Drop triage"
+  drop=$(git -C "$PROJECT" rev-parse HEAD)
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["removed","ask",[{"sha":"'"$drop"'","subject":"Drop triage"}]]' "$(entry Triage '[.state, .action, .projectCommits]')" "triage"
+  assert_eq '["missing","add",[]]' "$(entry Run '[.state, .action, .projectCommits]')" "run"
+  assert_eq null "$(entry Triage .merge)" "no merge for a removed instruction"
+
+  # La relance : Run ajoutée, Triage laissée absente, Setup version passée à v2.
+  sed -i -e 's/^Grids: one./Grids: one.\n\nRun: new./' -e "s/$v1/$v2/" "$PROJECT/CLAUDE.md"
+  project_commit "Rerun the setup"
+  classify
+  assert_eq '["removed","keep"]' "$(entry Triage '[.state, .action]')" "a removal kept is not asked again"
+
+  v3=$(plugin_version "Change triage" <<<"$(sed -e 's/^Grids: one./Grids: one.\n\nRun: new./' -e 's/Triage one./Triage three./' <<<"$V1_BLOCK")")
+  publish
+  classify
+  assert_eq '["removed","ask",["'"$v3"'"]]' "$(entry Triage '[.state, .action, [.commits[].sha]]')" "asked again once the plugin changes it"
+}
+
+@test "a project whose instructions file was once deleted reads its history past the deletion" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  git -C "$PROJECT" rm --quiet CLAUDE.md
+  project_commit "Delete CLAUDE.md"
+  git -C "$PROJECT" checkout --quiet HEAD~1 -- CLAUDE.md
+  sed -i -e 's/Grids: one./Grids: mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Bring CLAUDE.md back, edited"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited","keep",["Delete CLAUDE.md","Bring CLAUDE.md back, edited"]]' "$(entry Grids '[.state, .action, [.projectCommits[].subject]]')" "grids"
+}
+
+@test "a removal is found across a rename of the instructions file" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  sed -i -e '/^### Triage/,$d' "$PROJECT/CLAUDE.md"
+  project_commit "Drop triage"
+  git -C "$PROJECT" mv CLAUDE.md AGENTS.md
+  project_commit "Move to AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["AGENTS.md","removed",["Drop triage"]]' "$(entry Triage '[.file, .state, [.projectCommits[].subject]]')" "triage"
+}
+
+@test "an edit of a version copied by hand, without Setup version, starts from the last version the project held before the edit" {
+  v1=$(plugin_version "First" <<<"$LONG_BLOCK")
+  v2=$(plugin_version "Second" <<<"${LONG_BLOCK/End one./End two.}")
+  publish
+  sed -e 's/<language>/French/' -e '/^Setup version/d' <<<"$LONG_BLOCK" | project_block "Set up"
+  sed -i -e 's/End one./End two./' "$PROJECT/CLAUDE.md"
+  project_commit "Copy the plugin's slicing"
+  sed -i -e 's/Slice one./Slice mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit slicing"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited","keep","'"$v2"'",["Edit slicing"]]' "$(entry Slicing '[.state, .action, .from, [.projectCommits[].subject]]')" "slicing"
 }
 
 @test "an instruction the plugin dropped is obsolete when untouched, edited-obsolete when edited; a section the plugin never carried has no entry" {
@@ -202,10 +350,16 @@ V2_BLOCK=${V2_BLOCK/Slice one./Slice two.}
 
   classify
   assert_eq 0 "$status" "status"
-  assert_eq '[["Slicing","current","none"],["Grids","obsolete","remove"],["Triage","edited-obsolete","keep"]]' \
+  assert_eq '[["Slicing","current","none"],["Grids","obsolete","remove"],["Triage","edited-obsolete","ask"]]' \
     "$(out '[.entries[] | [.name, .state, .action]]')" "entries"
   assert_eq '["'"$v2"'"]' "$(entry Grids '[.commits[].sha]')" "the commit that dropped it"
   assert_eq null "$(entry Grids .texts.plugin)" "no plugin text"
+
+  # La relance : Grids retirée, Triage gardée, Setup version passée à v2.
+  sed -i -e '/^Grids/,+1d' -e "s/$v1/$v2/" "$PROJECT/CLAUDE.md"
+  project_commit "Rerun the setup"
+  classify
+  assert_eq '["edited-obsolete","keep"]' "$(entry Triage '[.state, .action]')" "a dropped edit kept is not asked again"
 }
 
 @test "a missing instruction gives the line after which it goes, in the order of the block, before Setup version" {

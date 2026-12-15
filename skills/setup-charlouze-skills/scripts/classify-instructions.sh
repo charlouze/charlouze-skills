@@ -9,7 +9,14 @@
 #   { "setupVersion": <commit que peut prendre la ligne Setup version, ou null>,
 #     "entries": [ { file, kind, name, state, action, from,
 #                    texts: {from, project, plugin}, commits: [{sha, subject}],
+#                    projectCommits: [{sha, subject}],
+#                    merge: {text, conflicts} | null,
 #                    range: {start, end} | null, after: <ligne> | null } ] }
+#
+# `commits` : les commits du plugin qui changent le texte depuis `from` ;
+# `projectCommits` : ceux du projet qui ont retouché ou retiré la consigne ;
+# `merge` : pour `edited-stale`, la fusion de `git merge-file`, ses conflits
+# marqués tels quels. Tous du plus ancien.
 #
 # Codes de sortie : 0 fait ; 2 usage ; 3 historique du plugin illisible alors
 # que le projet a des consignes ; un autre, un fichier du plugin hors du format
@@ -126,6 +133,17 @@ def whole_file($kind): {found: true, instructions: [{kind: $kind, name: null, st
 lines_of() { j -Rn '[inputs | sub("\r$"; "")]' "$@"; }
 parse() { lines_of | j -c "$LIB $1"; } # filtre, le fichier sur l'entrée
 
+# Les commits d'un dépôt qui touchent un fichier : "sha<TAB>chemin<TAB>titre", du
+# plus récent, à travers les renommages.
+git_commits() { # dépôt commit chemin
+  git -C "$1" log --follow --name-only --format=$'\x1f%H\t%s' "$2" -- "$3" \
+    | awk -F'\t' '/^\x1f/ { sha = substr($1, 2); subject = $2; next } NF { print sha "\t" $0 "\t" subject }'
+}
+
+# Le projet, lu dans son dépôt : seulement quand une consigne y a été retouchée ou
+# retirée. Un commit qui supprime le fichier le donne vide.
+project_text() { git -C "$project" show "$1:$2" 2>/dev/null || true; } # commit chemin
+
 # --- La porte de lecture du plugin --------------------------------------------
 
 if [ -d "$plugin/.git" ] || [ -f "$plugin/.git" ]; then
@@ -141,10 +159,7 @@ if [ "$plugin_source" = checkout ]; then
   # shortcut: un commit présent sur une branche distante connue passe pour poussé, sans fetch ; un fetch en retard laisse Setup version telle quelle.
   if [ -n "$(git -C "$plugin" branch -r --contains "$plugin_head" 2>/dev/null)" ]; then pushed=$plugin_head; fi
 
-  plugin_commits() { # chemin commit : "sha<TAB>chemin<TAB>titre", du plus récent, à travers les renommages
-    git -C "$plugin" log --follow --name-only --format=$'\x1f%H\t%s' "$2" -- "$1" \
-      | awk -F'\t' '/^\x1f/ { sha = substr($1, 2); subject = $2; next } NF { print sha "\t" $0 "\t" subject }'
-  }
+  plugin_commits() { git_commits "$plugin" "$2" "$1"; } # chemin commit
   plugin_text() { git -C "$plugin" show "$1:$2"; } # commit chemin
 else
   repo=$(j -r '.repository // ""' "$plugin/.claude-plugin/plugin.json" 2>/dev/null | sed -E 's#^https://github\.com/##; s#\.git$##') || repo=""
@@ -183,11 +198,11 @@ resolve_head() {
 
 # Les versions d'un fichier du plugin, du plus récent : ses consignes à chaque
 # commit qui le touche, depuis le log donné.
-versions() { # filtre, log sur l'entrée
-  local sha path subject
+versions() { # filtre [lecteur], log sur l'entrée
+  local sha path subject reader=${2:-plugin_text}
   while IFS=$'\t' read -r sha path subject; do
-    plugin_text "$sha" "$path" >"$work/text" || unreadable "cannot read $path at $sha"
-    parse "$1" <"$work/text" | j -c --arg sha "$sha" --arg subject "$subject" '{sha: $sha, subject: $subject, instructions: .instructions}'
+    "$reader" "$sha" "$path" >"$work/text" || unreadable "cannot read $path at $sha"
+    parse "$1" <"$work/text" | j -c --arg sha "$sha" --arg subject "$subject" '{sha: $sha, subject: $subject, instructions: .instructions, setupVersion: .setupVersion}'
   done | j -sc .
 }
 
@@ -198,12 +213,36 @@ def text_in($instructions; $name): [$instructions[] | select(.name == $name) | .
 # Une déclaration retouchée reste au projet, même quand le défaut a changé.
 def action($kind): if $kind == "declaration" and . == "edited-stale" then "keep"
   else {current: "none", stale: "update", missing: "add", obsolete: "remove",
-    edited: "keep", "edited-stale": "keep", "edited-obsolete": "keep"}[.] end;
+    edited: "keep", "edited-stale": "ask", removed: "ask", "edited-obsolete": "ask"}[.] end;
 def newest_identical($text; $name): [range(0; $versions | length) | select(text_in($versions[.].instructions; $name) == $text)] | first;
 # Les commits qui changent le texte depuis la version d indice $k, exclue, du plus ancien.
 def since($k; $name): [range(0; $k) as $i | $versions[$i]
   | select(text_in(.instructions; $name) != text_in($versions[$i + 1].instructions // []; $name)) | {sha, subject}] | reverse;
 def sv_text($name): if $svi == null then null else text_in($versions[$svi].instructions; $name) end;
+# Setup version a été écrite quand la consigne manquait au projet : son retrait
+# a déjà eu sa question.
+def written_without($name): ([$history[] | select(.setupVersion == $sv)] | last) as $w
+  | $w != null and text_in($w.instructions; $name) == null;
+def plugin_carried($t; $name): $t == text_in($running.instructions; $name) or any($versions[]; text_in(.instructions; $name) == $t);
+# Les commits du projet qui ont retouché la consigne, ou l ont retirée, du plus
+# ancien : ceux qui changent son texte en un texte qu aucune version ne porte.
+def project_commits($name): [range(0; $history | length) as $i | $history[$i]
+  | text_in(.instructions; $name) as $t
+  | select($t != text_in($history[$i + 1].instructions // []; $name) and ($t == null or (plugin_carried($t; $name) | not)))
+  | {sha, subject}] | reverse;
+# La version de départ d une retouche, son indice : Setup version quand elle la
+# porte ; sinon la dernière version que le projet a portée avant sa première
+# retouche, celle qu il a commitée la première fois quand il ne l a pas mise à
+# jour ; sinon la plus proche.
+def edit_base($text; $name):
+  if sv_text($name) != null then $svi
+  else ([$history[] | text_in(.instructions; $name) | select(. != null)] | reverse) as $ts
+  | ([range(0; $ts | length) | select(plugin_carried($ts[.]; $name) | not)] | first // ($ts | length)) as $e
+  | (if $e == 0 then null else newest_identical($ts[$e - 1]; $name) end)
+    // (($text | split("\n")) as $p
+        | [range(0; $versions | length) as $i | text_in($versions[$i].instructions; $name) | select(. != null)
+           | split("\n") as $v | {i: $i, d: (($p - $v | length) + ($v - $p | length))}]
+        | min_by(.d) | .i?) end;
 
 $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn | ($versions | length) as $all
 | [$P[].name | select(IN($hn[]) | not)] as $extra
@@ -213,32 +252,70 @@ $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn |
   | ([$P[] | select(.name == $name)] | first) as $p
   | ([$H[] | select(.name == $name)] | first) as $h
   | ($h.text // null) as $ht | sv_text($name) as $st
-  | (if $p == null then {state: "missing", from: $sv, k: ($svi // $all), fromText: $st}
+  | (if $p == null then
+       (if any($history[]; text_in(.instructions; $name) != null) then "removed" else "missing" end) as $state
+       | {state: $state, from: $sv, k: ($svi // $all), fromText: $st,
+          settled: ($state == "removed" and $st != null and $st == $ht and written_without($name))}
      else
        (if $st != null and $st == $p.text then {from: $sv, k: $svi}
         else newest_identical($p.text; $name) as $i
           | if $i == null then null else {from: $versions[$i].sha, k: $i} end end) as $b
        | if $p.text == $ht then {state: "current", from: $b.from, k: ($b.k // 0), fromText: (if $b then $p.text else null end)}
          elif $b != null then $b + {state: (if $ht == null then "obsolete" else "stale" end), fromText: $p.text}
-         elif $ht == null then {state: "edited-obsolete", from: $sv, k: ($svi // $all), fromText: $st}
-         elif $st != null and $st == $ht then {state: "edited", from: $sv, k: $svi, fromText: $st}
-         else {state: "edited-stale", from: $sv, k: ($svi // $all), fromText: $st} end
+         else (edit_base($p.text; $name) // $all) as $k | (if $k == $all then null else $versions[$k] end) as $e
+           | text_in($e.instructions // []; $name) as $et
+           | {state: (if $ht == null then "edited-obsolete" elif $et == $ht then "edited" else "edited-stale" end),
+              from: $e.sha, k: $k, fromText: $et,
+              # Gardée à une relance déjà faite sans elle : le plugin ne la changera plus.
+              settled: ($ht == null and $sv != null and $st == null)} end
      end) as $c
-  | {file: $file, kind: ($p.kind // $h.kind), name: $name, state: $c.state, action: ($c.state | action($p.kind // $h.kind)),
+  | {file: $file, kind: ($p.kind // $h.kind), name: $name, state: $c.state,
+     action: (if $c.settled then "keep" else $c.state | action($p.kind // $h.kind) end),
      from: $c.from, texts: {from: $c.fromText, project: ($p.text // null), plugin: $ht},
-     commits: since($c.k; $name),
+     commits: since($c.k; $name), projectCommits: project_commits($name), merge: null,
      range: (if $p == null then null else {start: ($p.start + 1), end: ($p.end + 1)} end),
      after: (if $p != null or ($project.found | not) then null
        elif $h.kind == "line" then $project.linesAfter + 1
        else ([($hn | index($name)) as $at | $hn[:$at][] as $prev | $P[] | select(.name == $prev and .kind == "section") | .end] | max
              // $project.sectionsAfter) + 1 end)}]}
+# L historique du projet sert aux retouches, et aux consignes absentes que le
+# projet a pu porter : le titre à chercher de chacune.
+| . + {needHistory: any(.entries[]; (.state | startswith("edited")) and .kind != "declaration"),
+       searches: [.entries[] | select(.state == "missing" and .kind != "declaration") | if .kind == "line" then .name + ":" else "### " + .name end]}
 '
+
+# L'historique du projet est-il nécessaire : une retouche, ou le titre d'une
+# consigne absente trouvé dans les commits du projet (`git log -S`).
+project_history_needed() { # fichier résultat
+  local s
+  [ "$(j '.needHistory' <<<"$2")" = true ] && return 0
+  while IFS= read -r s; do
+    [ -n "$(git -C "$project" log --follow -S "$s" --format=%H -1 -- "$1" 2>/dev/null)" ] && return 0
+  done < <(j -r '.searches[]' <<<"$2")
+  return 1
+}
+
+# La fusion de `git merge-file` de chaque consigne retouchée que le plugin a
+# changée depuis. Le résultat du classement sur l'entrée, rendu complété.
+add_merges() {
+  local result i side conflicts
+  result=$(cat)
+  for i in $(j -r '.entries | to_entries[] | select(.value.state == "edited-stale" and .value.action == "ask" and .value.texts.from != null) | .key' <<<"$result"); do
+    for side in from project plugin; do j -r --argjson i "$i" --arg side "$side" '.entries[$i].texts[$side]' <<<"$result" >"$work/$side"; done
+    conflicts=0
+    git merge-file -p -L project -L from -L plugin "$work/project" "$work/from" "$work/plugin" >"$work/merged" || conflicts=$?
+    [ "$conflicts" -lt 128 ] || { echo "classify-instructions: git merge-file failed" >&2; exit 1; }
+    result=$(j -c --argjson i "$i" --rawfile text "$work/merged" --argjson conflicts "$conflicts" \
+      '.entries[$i].merge = {text: ($text | sub("\n$"; "")), conflicts: $conflicts}' <<<"$result")
+  done
+  echo "$result"
+}
 
 # Classe une source de consignes : son fichier dans le projet, son fichier dans
 # le plugin, et les filtres jq qui en tirent les consignes, pour le plugin et
 # pour le projet. Rend ses entrées.
 classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
-  local file=$1 path=$2 sv svi=null complete=true result try_path
+  local file=$1 path=$2 sv svi=null complete=true walked=false result try_path
   [ -f "$plugin/$path" ] || return 0 # un plugin qui ne porte pas le fichier ne porte pas ses consignes
   if [ -f "$project/$file" ]; then
     parse "$4" <"$project/$file" >"$work/project.json"
@@ -247,6 +324,7 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
   fi
   parse "$3" <"$plugin/$path" >"$work/running.json"
   echo '[]' >"$work/versions.json"
+  echo '[]' >"$work/history.json"
 
   # Un projet sans consignes de cette source n'a rien à comparer : pas d'historique.
   if [ "$(j '.found' "$work/project.json")" = true ]; then
@@ -278,14 +356,25 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
 
   while :; do
     result=$(j -c --arg file "$file" --slurpfile project "$work/project.json" --slurpfile running "$work/running.json" \
-      --slurpfile versions "$work/versions.json" --argjson svi "$svi" --arg sv "$sv" \
-      '$project[0] as $project | $running[0] as $running | $versions[0] as $versions | (if $sv == "" then null else $sv end) as $sv
+      --slurpfile versions "$work/versions.json" --slurpfile history "$work/history.json" --argjson svi "$svi" --arg sv "$sv" \
+      '$project[0] as $project | $running[0] as $running | $versions[0] as $versions | $history[0] as $history
+       | (if $sv == "" then null else $sv end) as $sv
        | '"$CLASSIFY" -n)
-    if [ "$complete" = true ] || [ "$(j '.needMore' <<<"$result")" != true ]; then break; fi
-    versions "$3" <"$work/log" >"$work/versions.json"
-    complete=true
+    if [ "$complete" != true ] && [ "$(j '.needMore' <<<"$result")" = true ]; then
+      versions "$3" <"$work/log" >"$work/versions.json"
+      complete=true
+    elif [ "$walked" != true ] && [ "$(j '.found' "$work/project.json")" = true ] \
+      && project_history_needed "$file" "$result"; then
+      { git_commits "$project" HEAD "$file" 2>/dev/null || true; } | versions "$4" project_text >"$work/history.json"
+      walked=true
+      # Une retouche ne se reconnaît qu'à toutes les versions du plugin.
+      if [ "$complete" != true ]; then versions "$3" <"$work/log" >"$work/versions.json"; complete=true; fi
+    else
+      break
+    fi
   done
-  j -c '.entries[]' <<<"$result"
+
+  add_merges <<<"$result" | j -c '.entries[]'
 }
 
 # --- Les sources ----------------------------------------------------------------
