@@ -80,6 +80,18 @@ _Avoid_ : nettoyage, squash
 La passe où l'agent livre seul un ou plusieurs tickets en une pile, une couche par ticket : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, par `/implement`.
 _Avoid_ : série, lot, boucle
 
+**Revue de couche** (*Layer review*) :
+La revue d'une couche d'un enchaînement avant qu'elle soit prête à relire, par les axes Standards et Spec, sans grille.
+_Avoid_ : revue rapide
+
+**Revue de pile** (*Stack review*) :
+La passe où les grilles jugent une fois, en fin d'enchaînement, le diff des couches prêtes à relire qu'il a livrées.
+_Avoid_ : revue poussée, revue finale ; à ne pas confondre avec la revue guidée, celle de l'humain
+
+**Correcteur de pile** (*Stack fixer*) :
+Le sous-agent qui corrige, dans les couches fautives, ce que la revue de pile a rendu.
+_Avoid_ : implémenteur (celui d'un ticket), finalisation
+
 **Bloqueur** (*Blocker*) :
 Un ticket qui doit être poussé avant qu'un autre démarre : natif quand il est déclaré sur l'issue, déduit quand l'enchaînement de `/implement` le tire des tickets et du code.
 _Avoid_ : dépendance, prérequis
