@@ -11,7 +11,7 @@ Language of produced documents: <language>
 
 Grids: declared in `docs/agents/grids.md`, applied by `grid-review`.
 
-Code review: whenever you run `code-review`, whoever asked for it (the human, `/implement`, `/implement-spec`), also call the Skill tool with `grid-review` on the same fixed point, and report its `## Grids` section beside `## Standards` and `## Spec`.
+Code review: whenever you run `code-review`, whoever asked for it, give its Standards axis the ADRs and the glossaries of the contexts the diff touches among its sources, and this text in its prompt, as it stands: "Names: list every name the diff introduces or renames, then hold each one, one by one, against the `_Code_:` and `_Avoid_` lines of the glossaries of the contexts it touches. A shortened name fails when what remains is, or reads as, another term of the glossary or of the code. Report only the names that fail." Then, unless the instruction or skill that runs the review asks for it without grids, also call the Skill tool with `grid-review` on the same fixed point, and report its `## Grids` section beside `## Standards` and `## Spec`.
 
 Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.md`.
 
@@ -161,7 +161,7 @@ What each one is for:
 
 - **`Language of produced documents`** is the language of the documents the agents produce in this project, for this plugin's skills and Matt's alike. `<language>` is the human's answer, which may come with the command; offer English as the default.
 - **`Grids`** points at the project's declaration of its grids, which [grids-file.md](grids-file.md) plans.
-- **`Code review`** joins the Grids axis to every review: Matt's `code-review` is completed, never replaced, so that `/implement` and `/implement-spec` get the axis as they are.
+- **`Code review`** strengthens the Standards axis of every review, on the names the diff introduces or renames and on the ADRs, and joins the Grids axis to every review its caller does not ask for without grids: Matt's `code-review` is completed, never replaced, so that `/implement` and `/implement-spec` get both as they are. It names no caller: each instruction or skill that wants a review without grids says so.
 - **`Change spec`** points `/to-spec` at the instructions that complete it, which [change-spec-file.md](change-spec-file.md) plans.
 - **`Git history`** states the policy in short, so that no session rewrites a pushed branch, and points at the whole policy, which [git-history-file.md](git-history-file.md) plans.
 - **`Run`** points at the project's reserved zones, which [run-file.md](run-file.md) plans.
