@@ -28,9 +28,12 @@
 # choisit une fois, à l'entrée. Le texte que porte le plugin qui tourne, lui, se
 # lit dans ses fichiers.
 #
-# Chaque source, de consignes (le bloc CLAUDE.md) ou de déclaration (grids.md), se classe par
+# Chaque source de consignes (le bloc CLAUDE.md, les sections taguées de chaque
+# fichier de Matt, chaque fichier de consignes entier) ou de déclaration (grids.md) se classe par
 # `classify_source`, qui prend son fichier dans le projet, son fichier dans le
 # plugin, et les deux filtres jq qui tirent ses consignes de l'un et de l'autre.
+# Toutes partent de la ligne Setup version du bloc CLAUDE.md, et lisent
+# l'historique quand le projet a ce bloc ou une consigne de la source.
 
 set -euo pipefail
 
@@ -77,7 +80,7 @@ def fenced:
     if .f == null then
       ($l | fence_open) as $m
       | if $m then .f = $m | .o += [true] else .o += [false] end
-    elif ($l | fence_close(.f)) then .f = null | .o += [true]
+    elif (.f as $f | $l | fence_close($f)) then .f = null | .o += [true]
     else .o += [true] end)
   | .o;
 
@@ -126,8 +129,36 @@ def template_claude_md_block:
   | if $t == null then error("claude-md-block.md: no \"## The block\" heading") else . end
   | fenced_body_after($t; "claude-md-block.md") | claude_md_block;
 
-# Un fichier entier, une seule consigne ou déclaration, sans nom.
-def whole_file($kind): {found: true, instructions: [{kind: $kind, name: null, start: 0, end: (length - 1), text: (join("\n") | norm)}]};
+# Un fichier entier, une seule consigne ou déclaration, sans nom ; vide, il n en porte pas :
+# c est ainsi qu un commit qui le supprime le donne.
+def whole_file($kind): {found: true, instructions: (if length == 0 then [] else [{kind: $kind, name: null, start: 0, end: (length - 1), text: (join("\n") | norm)}] end)};
+# Les sections taguées d un fichier : un titre ## dont la première ligne non
+# vide est la marque du plugin, jusqu au titre # ou ## suivant, hors bloc de
+# code. Une section manquante va après la dernière ligne non vide du fichier.
+def tagged_sections:
+  . as $L | ($L | fenced) as $F | ($L | length) as $n
+  | [range(0; $n) | select(($F[.] | not) and (($L[.] | level) as $v | $v >= 1 and $v <= 2))] as $hs
+  | {found: true,
+     sectionsAfter: ([range(0; $n) | select($L[.] | blank | not)] | last // -1),
+     instructions: [range(0; $hs | length) as $i | $hs[$i] as $s | select(($L[$s] | level) == 2)
+       | ([range($s + 1; $n) | select($L[.] | blank | not)] | first) as $t
+       | select($t != null and ($L[$t] | sub("[ \t]+$"; "")) == "<!-- charlouze-skills -->")
+       | {kind: "tagged", name: ($L[$s] | sub("^##[ \t]+"; "") | sub("[ \t]+$"; "")), start: $s,
+          end: ([range($s; $hs[$i + 1] // $n) | select($L[.] | blank | not)] | last)}
+       | . + {text: ($L[.start:.end + 1] | join("\n") | norm)}]};
+
+# Les sections taguées que la consigne des fichiers de Matt pose dans $file :
+# les liens des lignes de sa table qui nomment ce fichier, puis, pour chacun,
+# la section taguée du bloc de code sous le titre ## de même nom ; un lien sans
+# ce titre est une erreur.
+def matt_tagged($file):
+  . as $L | ($L | fenced) as $F
+  | [$L[] | select(startswith("| `" + $file + "` |")) | capture("\\[(?<n>[^\\]]+)\\]\\(#").n] as $names
+  | {found: true, instructions: [$names[] as $name
+    | ([range(0; $L | length) | select(($F[.] | not) and ($L[.] | sub("[ \t]+$"; "")) == "## " + $name)] | first) as $t
+    | if $t == null then error("matt-files.md: no \"## " + $name + "\" section for its table row") else . end
+    | fenced_body_after($t; "matt-files.md") | tagged_sections | .instructions[] | select(.name == $name)]};
+
 '
 
 lines_of() { j -Rn '[inputs | sub("\r$"; "")]' "$@"; }
@@ -196,13 +227,17 @@ resolve_head() {
 
 # --- Le classement ------------------------------------------------------------
 
-# Les versions d'un fichier du plugin, du plus récent : ses consignes à chaque
-# commit qui le touche, depuis le log donné.
-versions() { # filtre [lecteur], log sur l'entrée
-  local sha path subject reader=${2:-plugin_text}
+# Les versions d'un fichier, du plus récent : ses consignes à chaque commit du
+# log donné, lues par le lecteur ; au commit qui l'a supprimé, aucune.
+versions() { # filtre lecteur [commit qui supprime le fichier], log sur l'entrée
+  local sha path subject reader=$2 deleted_by=${3:-}
   while IFS=$'\t' read -r sha path subject; do
-    "$reader" "$sha" "$path" >"$work/text" || unreadable "cannot read $path at $sha"
-    parse "$1" <"$work/text" | j -c --arg sha "$sha" --arg subject "$subject" '{sha: $sha, subject: $subject, instructions: .instructions, setupVersion: .setupVersion}'
+    if [ "$sha" = "$deleted_by" ]; then
+      echo '{"instructions": []}'
+    else
+      "$reader" "$sha" "$path" >"$work/text" || unreadable "cannot read $path at $sha"
+      parse "$1" <"$work/text"
+    fi | j -c --arg sha "$sha" --arg subject "$subject" '{sha: $sha, subject: $subject, instructions: .instructions, setupVersion: .setupVersion}'
   done | j -sc .
 }
 
@@ -253,7 +288,8 @@ $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn |
   | ([$H[] | select(.name == $name)] | first) as $h
   | ($h.text // null) as $ht | sv_text($name) as $st
   | (if $p == null then
-       (if any($history[]; text_in(.instructions; $name) != null) then "removed" else "missing" end) as $state
+       # Une section taguée absente reste à ajouter : une relance de la mise en place de Matt les enlève toutes.
+       (if $h.kind != "tagged" and any($history[]; text_in(.instructions; $name) != null) then "removed" else "missing" end) as $state
        | {state: $state, from: $sv, k: ($svi // $all), fromText: $st,
           settled: ($state == "removed" and $st != null and $st == $ht and written_without($name))}
      else
@@ -276,12 +312,13 @@ $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn |
      range: (if $p == null then null else {start: ($p.start + 1), end: ($p.end + 1)} end),
      after: (if $p != null or ($project.found | not) then null
        elif $h.kind == "line" then $project.linesAfter + 1
-       else ([($hn | index($name)) as $at | $hn[:$at][] as $prev | $P[] | select(.name == $prev and .kind == "section") | .end] | max
+       else ([($hn | index($name)) as $at | $hn[:$at][] as $prev | $P[] | select(.name == $prev and .kind == $h.kind) | .end] | max
              // $project.sectionsAfter) + 1 end)}]}
 # L historique du projet sert aux retouches, et aux consignes absentes que le
-# projet a pu porter : le titre à chercher de chacune.
+# projet a pu porter : le titre à chercher de chacune, rien pour un fichier entier, qui se
+# cherche à ses commits. Une section taguée absente n en a pas besoin : elle reste à ajouter.
 | . + {needHistory: any(.entries[]; (.state | startswith("edited")) and .kind != "declaration"),
-       searches: [.entries[] | select(.state == "missing" and .kind != "declaration") | if .kind == "line" then .name + ":" else "### " + .name end]}
+       searches: [.entries[] | select(.state == "missing" and .kind != "declaration" and .kind != "tagged") | if .kind == "line" then .name + ":" elif .kind == "file" then "" else "### " + .name end]}
 '
 
 # L'historique du projet est-il nécessaire : une retouche, ou le titre d'une
@@ -290,7 +327,11 @@ project_history_needed() { # fichier résultat
   local s
   [ "$(j '.needHistory' <<<"$2")" = true ] && return 0
   while IFS= read -r s; do
-    [ -n "$(git -C "$project" log --follow -S "$s" --format=%H -1 -- "$1" 2>/dev/null)" ] && return 0
+    if [ -z "$s" ]; then # un fichier entier : un commit du projet l'a-t-il porté
+      [ -n "$(git -C "$project" log --format=%H -1 -- "$1" 2>/dev/null)" ] && return 0
+    else
+      [ -n "$(git -C "$project" log --follow -S "$s" --format=%H -1 -- "$1" 2>/dev/null)" ] && return 0
+    fi
   done < <(j -r '.searches[]' <<<"$2")
   return 1
 }
@@ -315,21 +356,27 @@ add_merges() {
 # le plugin, et les filtres jq qui en tirent les consignes, pour le plugin et
 # pour le projet. Rend ses entrées.
 classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
-  local file=$1 path=$2 sv svi=null complete=true walked=false result try_path
-  [ -f "$plugin/$path" ] || return 0 # un plugin qui ne porte pas le fichier ne porte pas ses consignes
+  local file=$1 path=$2 sv svi=null complete=true walked=false result try_path deleted_by=""
   if [ -f "$project/$file" ]; then
     parse "$4" <"$project/$file" >"$work/project.json"
   else
     echo '{"found": false, "instructions": []}' >"$work/project.json"
   fi
-  parse "$3" <"$plugin/$path" >"$work/running.json"
+  if [ -f "$plugin/$path" ]; then
+    parse "$3" <"$plugin/$path" >"$work/running.json"
+  else
+    echo '{"found": false, "instructions": []}' >"$work/running.json"
+  fi
   echo '[]' >"$work/versions.json"
   echo '[]' >"$work/history.json"
 
-  # Un projet sans consignes de cette source n'a rien à comparer : pas d'historique.
-  if [ "$(j '.found' "$work/project.json")" = true ]; then
+  # Un projet sans bloc CLAUDE.md ni consigne de cette source n'a rien à comparer :
+  # pas d'historique. Les fichiers de Matt sans section taguée n'en demandent pas.
+  if [ "$claude_md_block_found" = true ] || [ "$(j '.instructions | length > 0' "$work/project.json")" = true ]; then
     resolve_head || unreadable "cannot resolve the plugin's commit"
     plugin_commits "$path" "$plugin_head" >"$work/log" || unreadable "cannot list the commits of $path"
+    # Absent du plugin qui tourne, le fichier a été supprimé par son dernier commit.
+    [ -f "$plugin/$path" ] || deleted_by=$(head -n 1 "$work/log" | cut -f1)
     sv=$setup_version
     # Setup version inconnue du plugin : comme absente. Elle peut précéder un
     # renommage : chaque chemin du fichier, du plus récent, jusqu'à celui qu'elle connaît.
@@ -344,10 +391,10 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
     fi
     if [ "$svi" = null ]; then
       sv=""
-      versions "$3" <"$work/log" >"$work/versions.json"
+      versions "$3" plugin_text "$deleted_by" <"$work/log" >"$work/versions.json"
     else
       # Depuis Setup version seulement ; le reste de l'historique, à la demande.
-      head -n $((svi + 1)) "$work/log" | versions "$3" >"$work/versions.json"
+      head -n $((svi + 1)) "$work/log" | versions "$3" plugin_text "$deleted_by" >"$work/versions.json"
       complete=false
     fi
   else
@@ -361,14 +408,14 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
        | (if $sv == "" then null else $sv end) as $sv
        | '"$CLASSIFY" -n)
     if [ "$complete" != true ] && [ "$(j '.needMore' <<<"$result")" = true ]; then
-      versions "$3" <"$work/log" >"$work/versions.json"
+      versions "$3" plugin_text "$deleted_by" <"$work/log" >"$work/versions.json"
       complete=true
-    elif [ "$walked" != true ] && [ "$(j '.found' "$work/project.json")" = true ] \
+    elif [ "$walked" != true ] && { [ "$(j '.found' "$work/project.json")" = true ] || [ "$(j 'any(.searches[]; . == "")' <<<"$result")" = true ]; } \
       && project_history_needed "$file" "$result"; then
       { git_commits "$project" HEAD "$file" 2>/dev/null || true; } | versions "$4" project_text >"$work/history.json"
       walked=true
       # Une retouche ne se reconnaît qu'à toutes les versions du plugin.
-      if [ "$complete" != true ]; then versions "$3" <"$work/log" >"$work/versions.json"; complete=true; fi
+      if [ "$complete" != true ]; then versions "$3" plugin_text "$deleted_by" <"$work/log" >"$work/versions.json"; complete=true; fi
     else
       break
     fi
@@ -385,14 +432,29 @@ if ! grep -q '^## Agent skills' "$project/CLAUDE.md" 2>/dev/null && grep -q '^##
   instructions_file=AGENTS.md
 fi
 
-# Setup version, lue dans le bloc CLAUDE.md, vaut pour toutes les sources.
+claude_md_block_found=false
 setup_version=""
 if [ -f "$project/$instructions_file" ]; then
-  setup_version=$(parse claude_md_block <"$project/$instructions_file" | j -r '.setupVersion // ""')
+  parse claude_md_block <"$project/$instructions_file" >"$work/block.json"
+  claude_md_block_found=$(j '.found' "$work/block.json")
+  setup_version=$(j -r '.setupVersion // ""' "$work/block.json")
 fi
 
-classify_source "$instructions_file" skills/setup-charlouze-skills/claude-md-block.md template_claude_md_block claude_md_block >"$work/entries"
-classify_source docs/agents/grids.md skills/grid-review/default-grids.md 'whole_file("declaration")' 'whole_file("declaration")' >>"$work/entries"
+setup_dir=skills/setup-charlouze-skills
+{
+  classify_source "$instructions_file" $setup_dir/claude-md-block.md template_claude_md_block claude_md_block
+  for file in docs/agents/domain.md docs/agents/triage-labels.md; do
+    classify_source $file $setup_dir/matt-files.md "matt_tagged(\"$file\")" tagged_sections
+  done
+  for name in change-spec git-history; do
+    classify_source docs/agents/$name.md $setup_dir/$name.md 'whole_file("file")' 'whole_file("file")'
+  done
+  # Un plugin qui ne porte pas le défaut ne porte pas la déclaration ; une consigne dont
+  # le plugin a supprimé le fichier, elle, est obsolète.
+  if [ -f "$plugin/skills/grid-review/default-grids.md" ]; then
+    classify_source docs/agents/grids.md skills/grid-review/default-grids.md 'whole_file("declaration")' 'whole_file("declaration")'
+  fi
+} >"$work/entries"
 
 next=null
 if resolve_head && [ -n "$pushed" ]; then next=$pushed; fi

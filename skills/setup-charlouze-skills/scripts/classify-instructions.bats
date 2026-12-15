@@ -538,3 +538,254 @@ grids_file_entry() { out "[.entries[] | select(.file == \"docs/agents/grids.md\"
   run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
   [[ "$stderr" == *"claude-md-block.md: unclosed code fence at line 5"* ]] || { echo "stderr: $stderr"; false; }
 }
+
+# --- Les sections taguées des fichiers de Matt ---------------------------------
+
+MATT=skills/setup-charlouze-skills/matt-files.md
+
+# Une section taguée, son corps en une ligne.
+tagged() { printf '## %s\n\n<!-- charlouze-skills -->\n\n%s\n' "$1" "$2"; }
+
+# Une version de la consigne des fichiers de Matt : sa table, puis une section
+# par consigne. Chaque argument est "fichier|titre|corps". Rend son commit.
+matt_version() { # message (fichier|titre|corps)...
+  local msg=$1 spec file name body
+  shift
+  mkdir -p "$PLUGIN/$(dirname "$MATT")"
+  {
+    printf "# Matt's files\n\n## Planning the change\n\n| File | Change | Done when |\n|---|---|---|\n"
+    for spec in "$@"; do
+      IFS='|' read -r file name body <<<"$spec"
+      printf '| `%s` | Append [%s](#x) at the end of the file | tagged |\n' "$file" "$name"
+    done
+    printf '| The instructions file | Replace the line with [Domain docs line](#domain-docs-line) | done |\n'
+    for spec in "$@"; do
+      IFS='|' read -r file name body <<<"$spec"
+      printf '\n## %s\n\n````markdown\n' "$name"
+      tagged "$name" "$body"
+      printf '````\n'
+    done
+    printf '\n## Domain docs line\n\n```markdown\nMulti-context.\n```\n'
+  } >"$PLUGIN/$MATT"
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$msg"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+# Un fichier de Matt dans le projet : son texte, puis les sections sur l'entrée.
+matt_in_project() { # fichier
+  mkdir -p "$PROJECT/docs/agents"
+  { printf "# Matt's %s\n\n## File structure\n\nMatt's layout.\n\n" "$1"; cat; } >"$PROJECT/$1"
+}
+
+DOMAIN=docs/agents/domain.md
+TRIAGE=docs/agents/triage-labels.md
+
+@test "a tagged section is current, stale, edited, edited-stale or missing, never removed, and a tagged section the plugin never carried has no entry" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." "$DOMAIN|Context map|Map one." \
+    "$TRIAGE|Drift|Drift one." "$TRIAGE|Labels|Labels one.")
+  v2=$(matt_version "Matt two" "$DOMAIN|Glossary format|Glossary two." "$DOMAIN|Context map|Map one." \
+    "$TRIAGE|Drift|Drift one." "$TRIAGE|Labels|Labels two.")
+  publish
+  v1_in_project "$v1"
+  { tagged "Glossary format" "Glossary one."; echo; tagged "Mine" "My own."; } | matt_in_project "$DOMAIN"
+  { tagged "Drift" "Drift mine."; echo; tagged "Labels" "Labels mine."; } | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["docs/agents/domain.md","tagged","Glossary format","stale","update"],["docs/agents/domain.md","tagged","Context map","missing","add"],["docs/agents/triage-labels.md","tagged","Drift","edited","keep"],["docs/agents/triage-labels.md","tagged","Labels","edited-stale","ask"]]' \
+    "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.file, .kind, .name, .state, .action]]')" "entries"
+  assert_eq '["'"$v1"'","## Glossary format\n\n<!-- charlouze-skills -->\n\nGlossary two.",["'"$v2"'"]]' \
+    "$(entry "Glossary format" '[.from, .texts.plugin, [.commits[].sha]]')" "glossary"
+  # domain.md : 1 # Matt's, 3 ## File structure, 5 Matt's layout., 7 ## Glossary format, 11 Glossary one., 13 ## Mine, 17 My own.
+  assert_eq '{"start":7,"end":11}' "$(entry "Glossary format" .range)" "range"
+  assert_eq 11 "$(entry "Context map" .after)" "after the section before it in the plugin"
+}
+
+@test "a table row of Matt's files linking a section it lacks stops with its file named, and nothing on the output" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." >/dev/null
+  sed -i 's/^## Glossary format$/## Glossary/' "$PLUGIN/$MATT"
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  [ "$status" -ne 0 ] && [ "$status" -ne 3 ] || { echo "status $status"; false; }
+  assert_eq "" "$output" "output"
+  [[ "$stderr" == *'matt-files.md: no "## Glossary format" section for its table row'* ]] || { echo "stderr: $stderr"; false; }
+}
+
+@test "a tagged section the plugin dropped is obsolete when untouched, edited-obsolete when edited" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." "$DOMAIN|Context map|Map one." "$TRIAGE|Drift|Drift one.")
+  v2=$(matt_version "Drop the map and the drift" "$DOMAIN|Glossary format|Glossary one.")
+  publish
+  v1_in_project "$v1"
+  { tagged "Glossary format" "Glossary one."; echo; tagged "Context map" "Map one."; } | matt_in_project "$DOMAIN"
+  tagged "Drift" "Drift mine." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Glossary format","current","none"],["Context map","obsolete","remove"],["Drift","edited-obsolete","ask"]]' \
+    "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.name, .state, .action]]')" "entries"
+  assert_eq '["'"$v2"'"]' "$(entry "Context map" '[.commits[].sha]')" "the commit that dropped it"
+}
+
+@test "after a rerun of Matt's setup, which drops the tagged sections, every tagged section is missing, never removed, to add at the end of its file" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." "$DOMAIN|Context map|Map one." "$TRIAGE|Drift|Drift one.")
+  publish
+  v1_in_project "$v1"
+  { tagged "Glossary format" "Glossary one."; echo; tagged "Context map" "Map one."; } | matt_in_project "$DOMAIN"
+  tagged "Drift" "Drift mine." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+  # Un titre ## dans un bloc de code n'ouvre pas de section.
+  printf '## Example\n\n```md\n## Drift\n\n<!-- charlouze-skills -->\n```\n' | matt_in_project "$DOMAIN"
+  : | matt_in_project "$TRIAGE"
+  project_commit "Rerun Matt's setup"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # domain.md : 7 ## Example, 9-13 le bloc de code ; triage-labels.md : 5 Matt's layout.
+  assert_eq '[["docs/agents/domain.md","Glossary format","missing","add",13],["docs/agents/domain.md","Context map","missing","add",13],["docs/agents/triage-labels.md","Drift","missing","add",5]]' \
+    "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.file, .name, .state, .action, .after]]')" "entries"
+}
+
+# --- Les fichiers de consignes entiers -----------------------------------------
+
+CHANGE_SPEC_FILE=docs/agents/change-spec.md
+GIT_HISTORY_FILE=docs/agents/git-history.md
+
+# Une version des fichiers entiers du plugin, chaque argument "fichier|texte",
+# un texte vide supprimant le fichier. Rend son commit.
+files_version() { # message (fichier|texte)...
+  local msg=$1 spec name text
+  shift
+  for spec in "$@"; do
+    IFS='|' read -r name text <<<"$spec"
+    if [ -z "$text" ]; then
+      git -C "$PLUGIN" rm --quiet "skills/setup-charlouze-skills/$name"
+    else
+      mkdir -p "$PLUGIN/skills/setup-charlouze-skills"
+      printf '# %s\n\n%s\n' "$name" "$text" >"$PLUGIN/skills/setup-charlouze-skills/$name"
+    fi
+  done
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$msg"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+file_in_project() { # fichier texte
+  mkdir -p "$PROJECT/docs/agents"
+  printf '# %s\n\n%s\n' "$(basename "$1")" "$2" >"$PROJECT/$1"
+}
+
+# Un champ de l'entrée d'un fichier entier.
+file_entry() { # fichier filtre
+  out --arg file "$1" "[.entries[] | select(.file == \$file)] | if length == 1 then .[0] | $2 else \"\(length) entries\" end"
+}
+
+@test "a whole file identical to an old version of the plugin is stale, from that version; one equal to the plugin is current" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  v2=$(files_version "Spec two" "change-spec.md|Spec two.")
+  publish
+  v1_in_project ""
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  file_in_project "$GIT_HISTORY_FILE" "History one."
+  project_commit "Set up the files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["docs/agents/change-spec.md","file",null,"stale","update"],["docs/agents/git-history.md","file",null,"current","none"]]' \
+    "$(out '[.entries[] | select(.kind == "file") | [.file, .kind, .name, .state, .action]]')" "entries"
+  assert_eq '["'"$v1"'","# change-spec.md\n\nSpec two.",["'"$v2"'"],{"start":1,"end":3},null]' \
+    "$(file_entry "$CHANGE_SPEC_FILE" '[.from, .texts.plugin, [.commits[].sha], .range, .after]')" "change spec"
+}
+
+@test "a whole file is edited when the plugin has not changed it since Setup version, edited-stale when it has" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  files_version "Spec two" "change-spec.md|Spec two." >/dev/null
+  publish
+  v1_in_project "$v1"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec mine."
+  file_in_project "$GIT_HISTORY_FILE" "History mine."
+  project_commit "Set up and edit the files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","ask","'"$v1"'","# change-spec.md\n\nSpec one."]' \
+    "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .from, .texts.from]')" "change spec"
+  assert_eq '["edited","keep","'"$v1"'"]' "$(file_entry "$GIT_HISTORY_FILE" '[.state, .action, .from]')" "git history"
+}
+
+@test "a whole file absent from the project is missing, with no place in it; one the plugin dropped is obsolete, or edited-obsolete when edited" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  v2=$(files_version "Drop the change spec" "change-spec.md|")
+  publish
+  v1_in_project "$v1"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  project_commit "Set up the change spec only"
+
+  # Le fichier supprimé ne se lit pas au commit qui le supprime, d'aucune source.
+  for origin in checkout installed; do
+    [ "$origin" = checkout ] || install_plugin
+    classify
+    assert_eq 0 "$status" "status from the $origin"
+    assert_eq '["obsolete","remove",null,["'"$v2"'"]]' \
+      "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .texts.plugin, [.commits[].sha]]')" "change spec from the $origin"
+    assert_eq '["missing","add",null,null]' "$(file_entry "$GIT_HISTORY_FILE" '[.state, .action, .range, .after]')" "git history from the $origin"
+  done
+
+  file_in_project "$CHANGE_SPEC_FILE" "Spec mine."
+  project_commit "Edit the change spec"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"edited-obsolete"' "$(file_entry "$CHANGE_SPEC_FILE" .state)" "edited change spec"
+}
+
+@test "a project with instructions but no CLAUDE.md block still needs the history; Matt's files without tagged sections do not" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." >/dev/null
+  files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one." >/dev/null
+  files_version "Spec two" "change-spec.md|Spec two." >/dev/null
+  publish
+  : | matt_in_project "$DOMAIN"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  project_commit "Keep the change spec only"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"stale"' "$(file_entry "$CHANGE_SPEC_FILE" .state)" "an old change spec, without the block"
+
+  install_plugin
+  export FAKE_GH_FAIL=repos/
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  assert_eq 3 "$status" "status with an unreadable history"
+  assert_eq "" "$output" "output"
+
+  rm "$PROJECT/$CHANGE_SPEC_FILE"
+  classify
+  assert_eq 0 "$status" "status of Matt's files alone, with an unreadable history"
+}
+
+@test "a whole file deleted by a project commit is removed, asked, with that commit" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  publish
+  v1_in_project "$v1"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  file_in_project "$GIT_HISTORY_FILE" "History one."
+  project_commit "Set up the files"
+  git -C "$PROJECT" rm --quiet "$CHANGE_SPEC_FILE"
+  project_commit "Drop the change spec"
+  drop=$(git -C "$PROJECT" rev-parse HEAD)
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["removed","ask",[{"sha":"'"$drop"'","subject":"Drop the change spec"}],null]' \
+    "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .projectCommits, .range]')" "change spec"
+  assert_eq '"current"' "$(file_entry "$GIT_HISTORY_FILE" .state)" "git history"
+}

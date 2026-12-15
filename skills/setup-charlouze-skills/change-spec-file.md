@@ -4,5 +4,4 @@
 
 ## Planning the change
 
-- **No `docs/agents/change-spec.md`**: plan it with the content of [change-spec.md](change-spec.md), copied exactly.
-- **The file exists**: it is the human's, whatever it holds. Plan nothing for it. When its instructions differ from those of [change-spec.md](change-spec.md), list its path under **Kept**, with "the plugin's change spec instructions" as the value this setup would have written, never its content.
+The file is one instruction: plan it by the entry of the classification script (step 3) whose `file` is `docs/agents/change-spec.md`, by its `action`, as [the CLAUDE.md block](claude-md-block.md#planning-the-change) plans its entries. Its plugin text is the content of [change-spec.md](change-spec.md), copied exactly; `add` creates the file with it, and `remove` deletes the file. Under **Kept**, name it by its path.
