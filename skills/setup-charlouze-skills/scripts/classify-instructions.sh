@@ -21,7 +21,7 @@
 # choisit une fois, à l'entrée. Le texte que porte le plugin qui tourne, lui, se
 # lit dans ses fichiers.
 #
-# Chaque source de consignes (aujourd'hui le bloc CLAUDE.md) se classe par
+# Chaque source, de consignes (le bloc CLAUDE.md) ou de déclaration (grids.md), se classe par
 # `classify_source`, qui prend son fichier dans le projet, son fichier dans le
 # plugin, et les deux filtres jq qui tirent ses consignes de l'un et de l'autre.
 
@@ -118,6 +118,9 @@ def template_claude_md_block:
   | ([range(0; length) | select($L[.] == "## The block")] | first) as $t
   | if $t == null then error("claude-md-block.md: no \"## The block\" heading") else . end
   | fenced_body_after($t; "claude-md-block.md") | claude_md_block;
+
+# Un fichier entier, une seule consigne ou déclaration, sans nom.
+def whole_file($kind): {found: true, instructions: [{kind: $kind, name: null, start: 0, end: (length - 1), text: (join("\n") | norm)}]};
 '
 
 lines_of() { j -Rn '[inputs | sub("\r$"; "")]' "$@"; }
@@ -192,8 +195,10 @@ versions() { # filtre, log sur l'entrée
 # demande des versions plus anciennes que celles chargées.
 CLASSIFY='
 def text_in($instructions; $name): [$instructions[] | select(.name == $name) | .text] | first;
-def action: {current: "none", stale: "update", missing: "add", obsolete: "remove",
-  edited: "keep", "edited-stale": "keep", "edited-obsolete": "keep"}[.];
+# Une déclaration retouchée reste au projet, même quand le défaut a changé.
+def action($kind): if $kind == "declaration" and . == "edited-stale" then "keep"
+  else {current: "none", stale: "update", missing: "add", obsolete: "remove",
+    edited: "keep", "edited-stale": "keep", "edited-obsolete": "keep"}[.] end;
 def newest_identical($text; $name): [range(0; $versions | length) | select(text_in($versions[.].instructions; $name) == $text)] | first;
 # Les commits qui changent le texte depuis la version d indice $k, exclue, du plus ancien.
 def since($k; $name): [range(0; $k) as $i | $versions[$i]
@@ -219,7 +224,7 @@ $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn |
          elif $st != null and $st == $ht then {state: "edited", from: $sv, k: $svi, fromText: $st}
          else {state: "edited-stale", from: $sv, k: ($svi // $all), fromText: $st} end
      end) as $c
-  | {file: $file, kind: ($p.kind // $h.kind), name: $name, state: $c.state, action: ($c.state | action),
+  | {file: $file, kind: ($p.kind // $h.kind), name: $name, state: $c.state, action: ($c.state | action($p.kind // $h.kind)),
      from: $c.from, texts: {from: $c.fromText, project: ($p.text // null), plugin: $ht},
      commits: since($c.k; $name),
      range: (if $p == null then null else {start: ($p.start + 1), end: ($p.end + 1)} end),
@@ -233,7 +238,8 @@ $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn |
 # le plugin, et les filtres jq qui en tirent les consignes, pour le plugin et
 # pour le projet. Rend ses entrées.
 classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
-  local file=$1 path=$2 sv svi=null complete=true result
+  local file=$1 path=$2 sv svi=null complete=true result try_path
+  [ -f "$plugin/$path" ] || return 0 # un plugin qui ne porte pas le fichier ne porte pas ses consignes
   if [ -f "$project/$file" ]; then
     parse "$4" <"$project/$file" >"$work/project.json"
   else
@@ -246,11 +252,17 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
   if [ "$(j '.found' "$work/project.json")" = true ]; then
     resolve_head || unreadable "cannot resolve the plugin's commit"
     plugin_commits "$path" "$plugin_head" >"$work/log" || unreadable "cannot list the commits of $path"
-    sv=$(j -r '.setupVersion // ""' "$work/project.json")
-    # Setup version inconnue du plugin : comme absente.
-    if [ -n "$sv" ] && plugin_commits "$path" "$sv" >"$work/svlog" 2>/dev/null && [ -s "$work/svlog" ]; then
-      svi=$(awk -F'\t' -v s="$(head -n 1 "$work/svlog" | cut -f1)" '$1 == s { print NR - 1; exit }' "$work/log")
-      [ -n "$svi" ] || svi=null
+    sv=$setup_version
+    # Setup version inconnue du plugin : comme absente. Elle peut précéder un
+    # renommage : chaque chemin du fichier, du plus récent, jusqu'à celui qu'elle connaît.
+    if [ -n "$sv" ]; then
+      while IFS= read -r try_path; do
+        if plugin_commits "$try_path" "$sv" >"$work/svlog" 2>/dev/null && [ -s "$work/svlog" ]; then
+          svi=$(awk -F'\t' -v s="$(head -n 1 "$work/svlog" | cut -f1)" '$1 == s { print NR - 1; exit }' "$work/log")
+          [ -n "$svi" ] || svi=null
+          break
+        fi
+      done < <(cut -f2 "$work/log" | awk '!seen[$0]++')
     fi
     if [ "$svi" = null ]; then
       sv=""
@@ -284,7 +296,14 @@ if ! grep -q '^## Agent skills' "$project/CLAUDE.md" 2>/dev/null && grep -q '^##
   instructions_file=AGENTS.md
 fi
 
+# Setup version, lue dans le bloc CLAUDE.md, vaut pour toutes les sources.
+setup_version=""
+if [ -f "$project/$instructions_file" ]; then
+  setup_version=$(parse claude_md_block <"$project/$instructions_file" | j -r '.setupVersion // ""')
+fi
+
 classify_source "$instructions_file" skills/setup-charlouze-skills/claude-md-block.md template_claude_md_block claude_md_block >"$work/entries"
+classify_source docs/agents/grids.md skills/grid-review/default-grids.md 'whole_file("declaration")' 'whole_file("declaration")' >>"$work/entries"
 
 next=null
 if resolve_head && [ -n "$pushed" ]; then next=$pushed; fi

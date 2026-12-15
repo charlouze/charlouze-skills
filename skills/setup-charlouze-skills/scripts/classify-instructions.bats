@@ -291,6 +291,56 @@ V2_BLOCK=${V2_BLOCK/Slice one./Slice two.}
   assert_eq '"'"$v2"'"' "$(out .setupVersion)" "setup version"
 }
 
+# Une version de la déclaration des grilles par défaut, à son chemin.
+grids_version() { # message texte [chemin]
+  local path=${3:-skills/grid-review/default-grids.md}
+  mkdir -p "$PLUGIN/$(dirname "$path")"
+  printf '# Grids\n\n%s\n' "$2" >"$PLUGIN/$path"
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$1"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+# Le grids.md du plugin d'abord sous son ancien chemin, puis déplacé, puis changé ;
+# le projet mis en place à v1, avec le texte donné pour son grids.md.
+grids_world() { # texte du grids.md du projet
+  plugin_version "First" <<<"$V1_BLOCK" >/dev/null
+  v1=$(grids_version "Grids one" "- one" docs/agents/grids.md)
+  mkdir -p "$PLUGIN/skills/grid-review"
+  git -C "$PLUGIN" mv docs/agents/grids.md skills/grid-review/default-grids.md
+  git -C "$PLUGIN" commit --quiet -m "Move the default grids"
+  v3=$(grids_version "Grids two" "- two")
+  publish
+  mkdir -p "$PROJECT/docs/agents"
+  printf '# Grids\n\n%s\n' "$1" >"$PROJECT/docs/agents/grids.md"
+  v1_in_project "$v1"
+}
+
+grids_file_entry() { out "[.entries[] | select(.file == \"docs/agents/grids.md\")] | if length == 1 then .[0] | $1 else \"\(length) entries\" end"; }
+
+@test "a grids.md identical to an old default is stale and follows the default, through its old path" {
+  grids_world "- one"
+
+  for origin in checkout installed; do
+    [ "$origin" = checkout ] || install_plugin
+    classify
+    assert_eq 0 "$status" "status from the $origin"
+    assert_eq '["declaration","stale","update","'"$v1"'"]' "$(grids_file_entry '[.kind, .state, .action, .from]')" "entry from the $origin"
+    assert_eq '["# Grids\n\n- one","# Grids\n\n- two"]' "$(grids_file_entry '[.texts.project, .texts.plugin]')" "texts from the $origin"
+    assert_eq '[{"sha":"'"$v3"'","subject":"Grids two"}]' "$(grids_file_entry .commits)" "commits from the $origin"
+    assert_eq '{"start":1,"end":3}' "$(grids_file_entry .range)" "the whole file from the $origin"
+  done
+}
+
+@test "an adapted grids.md is kept, edited-stale, with the plugin commits that changed the default" {
+  grids_world "- mine"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","keep","'"$v1"'","# Grids\n\n- one"]' "$(grids_file_entry '[.state, .action, .from, .texts.from]')" "entry"
+  assert_eq '["'"$v3"'"]' "$(grids_file_entry '[.commits[].sha]')" "commits"
+}
+
 @test "an unreadable history stops with its own code and nothing on the output when the project has instructions" {
   v1=$(plugin_version "First" <<<"$V1_BLOCK")
   publish
