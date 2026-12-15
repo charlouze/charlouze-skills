@@ -50,7 +50,7 @@ Ce qu'aucune spec fonctionnelle ne décrit : un comportement du code, ou une int
 _Avoid_ : écart, trou
 
 **Grille** (*Grid*) :
-Une skill d'évaluation qu'un projet déclare à un ou plusieurs points d'accroche, sur une zone de code. Chacune de ses remarques est corrigée ou justifiée ; sa note, si elle en donne une, ne fait qu'informer.
+Une skill d'évaluation qu'un projet déclare à un ou plusieurs points d'accroche, sur une zone de code. Chacune des remarques qu'elle rend est corrigée, justifiée ou soumise à l'humain ; en revue de pile, elle écarte et compte celles qui ne méritent pas un commit. Sa note, si elle en donne une, ne fait qu'informer.
 _Avoid_ : standard, checklist
 
 **Point d'accroche** (*Hook point*) :
