@@ -84,13 +84,9 @@ _Avoid_ : série, lot, boucle
 Un ticket qui doit être poussé avant qu'un autre démarre : natif quand il est déclaré sur l'issue, déduit quand l'enchaînement de `/implement` le tire des tickets et du code.
 _Avoid_ : dépendance, prérequis
 
-**Arbitrage** (*Ruling*) :
-Une décision que l'agent prend sans l'humain mais qu'il lui soumet dans la PR, « à trancher », avec sa raison et ce qu'elle coûte si elle est fausse. Approuver la PR la tranche.
-_Avoid_ : ruling, choix d'implémentation
-
-**Point d'attention** (*Review note*) :
-Un endroit du diff où le relecteur, en le lisant seul, pourrait passer à côté de quelque chose ou ne pas être d'accord, que l'agent lui signale sur sa ligne.
-_Avoid_ : remarque, note de revue
+**Point d'attention** (*Point of attention*) :
+Ce que l'agent soumet au jugement du relecteur dans une PR : un endroit où, en lisant le diff seul, il pourrait passer à côté de quelque chose ou ne pas être d'accord, ou une décision que l'agent a prise sans l'humain, avec sa raison et ce qu'elle coûte si elle est fausse. Il est ancré quand il porte sur une plage d'une ou de plusieurs lignes d'un fichier du diff, libre sinon. Approuver la PR le tranche.
+_Avoid_ : arbitrage, décision à trancher, remarque, note de revue
 
 **Vérification manuelle** (*Manual check*) :
 Ce que l'humain vérifie à la main sur une couche, parce que ni les tests ni la revue ne le prouvent.
@@ -105,12 +101,40 @@ Ce que la reprise doit traiter : un fil de revue non résolu, un corps de revue 
 _Avoid_ : fil en attente (un fil n'en est qu'un genre), commentaire non traité, retour ouvert
 
 **Verdict** (*Verdict*) :
-Ce que l'humain statue, en revue guidée, sur un point d'attention, un arbitrage ou une vérification manuelle : l'accepter, ou ce qu'il faut changer.
+Ce que l'humain statue, en revue guidée, sur un élément : l'accepter, ou ce qu'il faut changer.
 _Avoid_ : avis (celui de l'agent), décision
 
+**En suspens** (*Deferred*) :
+Le verdict qui reporte un élément, que l'agent reposera.
+_Avoid_ : ignoré, sauté
+
 **Revue guidée** (*Guided review*) :
-La passe de revue que l'humain mène en session avec l'agent sur les points d'attention, les arbitrages et les vérifications manuelles d'une pile, et dont l'agent poste les verdicts sous le nom de l'humain.
+La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une pile, et dont l'agent poste les verdicts sous le nom de l'humain, une review par couche.
 _Avoid_ : walkthrough, débrief
+
+**Élément** (*Review item*) :
+Ce que la revue guidée soumet au verdict de l'humain : un point d'attention, un fil de l'humain auquel une reprise a répondu, ou une vérification manuelle.
+_Avoid_ : item ; à ne pas confondre avec un élément en attente, ce que traite la reprise
+
+**Avis** (*Opinion*) :
+Ce que l'agent pense d'un élément en revue guidée, et pourquoi.
+_Avoid_ : recommandation
+
+**Verdict proposé** (*Proposed verdict*) :
+Le verdict que l'agent propose pour un élément, et que l'humain adopte d'un « oui ».
+_Avoid_ : recommandation
+
+**Élément trivial** (*Trivial item*) :
+Un élément que l'agent propose d'accepter parce qu'il n'y reste rien à trancher, présenté en une ligne avec la raison, et que l'humain accepte en ne le rouvrant pas.
+_Avoid_ : élément mineur, évident
+
+**Soumission** (*Submission*) :
+Les reviews que la revue guidée poste sur une pile, une par couche, montrées ensemble à l'humain avant qu'il ne les fasse poster.
+_Avoid_ : envoi (celui des verdicts)
+
+**Enjeu** (*Stake*) :
+Ce qui se joue sur un élément : ce que coûte un mauvais verdict.
+_Avoid_ : contexte, impact
 
 **Adoption** (*Adoption*) :
 La passe qui décrit dans sa spec fonctionnelle tout ce que fait déjà un contexte, depuis ses documents ou l'humain.

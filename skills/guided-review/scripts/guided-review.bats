@@ -124,11 +124,11 @@ note_ids() { out -r '.layers[] | [.number, (.notes // [] | map(.id) | join(" "))
   guided notes 1
   assert_eq 0 "$status" "status"
   assert_eq "1: T1 T6 T2" "$(note_ids)" "threads to judge"
-  assert_eq '{"kind":"note","id":"T1","url":"https://github.com/o/r/pull/1#discussion_T1_1","path":"a.txt","line":7,"rank":1,"messages":[{"author":"charlouze-dev-agent","body":"🤖 1/2 Fragile parsing"}]}' \
+  assert_eq '{"kind":"note","id":"T1","url":"https://github.com/o/r/pull/1#discussion_T1_1","path":"a.txt","start":7,"line":7,"rank":1,"messages":[{"author":"charlouze-dev-agent","body":"🤖 1/2 Fragile parsing"}]}' \
     "$(out '.layers[0].notes[0]')" "a point of attention"
-  assert_eq '{"kind":"note","id":"T6","url":"https://github.com/o/r/pull/1#discussion_T6_1","path":"a.txt","line":7,"messages":[{"author":"alice","body":"🤖 Point posted under the human'"'"'s name"}]}' \
+  assert_eq '{"kind":"note","id":"T6","url":"https://github.com/o/r/pull/1#discussion_T6_1","path":"a.txt","start":7,"line":7,"messages":[{"author":"alice","body":"🤖 Point posted under the human'"'"'s name"}]}' \
     "$(out '.layers[0].notes[1]')" "a point of attention without its rank"
-  assert_eq '{"kind":"answer","id":"T2","url":"https://github.com/o/r/pull/1#discussion_T2_1","path":"a.txt","line":7,"messages":[{"author":"alice","body":"Rename this"},{"author":"charlouze-dev-agent","body":"🤖 Renamed."}]}' \
+  assert_eq '{"kind":"answer","id":"T2","url":"https://github.com/o/r/pull/1#discussion_T2_1","path":"a.txt","start":7,"line":7,"messages":[{"author":"alice","body":"Rename this"},{"author":"charlouze-dev-agent","body":"🤖 Renamed."}]}' \
     "$(out '.layers[0].notes[2]')" "an answer of a rework"
 }
 
@@ -165,6 +165,101 @@ note_ids() { out -r '.layers[] | [.number, (.notes // [] | map(.id) | join(" "))
   guided notes 1
   assert_eq 0 "$status" "status"
   assert_eq '["a.txt",4]' "$(out '.layers[0].notes[0] | [.path, .line]')" "path and line"
+}
+
+@test "a thread gives the first line of its range, its line alone when it has one line" {
+  pr 1 layer-a main
+  thread 1 T1 false "charlouze-dev-agent:🤖 1/3 Many lines"
+  world '(.prs[].threads[] | select(.id == "T1")) |= (.startLine = 3)'
+  thread 1 T2 false "charlouze-dev-agent:🤖 2/3 One line"
+  # Un fil périmé garde sa première ligne d'origine.
+  thread 1 T3 false "charlouze-dev-agent:🤖 3/3 Outdated"
+  world '(.prs[].threads[] | select(.id == "T3")) |= (.line = null | .originalLine = 9 | .originalStartLine = 5)'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '[[3,7],[7,7],[5,9]]' "$(out '[.layers[0].notes[] | [.start, .line]]')" "start and line"
+}
+
+@test "an up-to-date thread never takes its first line from its original range" {
+  pr 1 layer-a main
+  thread 1 T1 false "charlouze-dev-agent:🤖 1/1 Now on one line"
+  world '(.prs[].threads[] | select(.id == "T1")) |= (.originalStartLine = 12 | .originalLine = 15)'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '[7,7]' "$(out '.layers[0].notes[0] | [.start, .line]')" "start and line"
+}
+
+@test "the points of attention of the body give a free point, or an anchored one with its permalink" {
+  pr 1 layer-a main
+  set_pr 1 '.author = {login: "alice"}'
+  set_pr 1 '.body = "## Points d'"'"'attention\r\n\r\n- 🤖 2/3 [src/a.txt:4-6](https://github.com/o/r/blob/abc/src/a.txt#L4-L6) Fragile parsing\r\n- 🤖 1/3 Do not merge without #12\r\n- 🤖 3/3 [b.txt:8](https://github.com/o/r/blob/abc/b.txt#L8) One line\r\n\r\n## Vérifications manuelles\r\n\r\n- [ ] Run it"'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '{"kind":"free","rank":1,"text":"Do not merge without #12"}' "$(out '.layers[0].notes[0]')" "a free point"
+  assert_eq '{"kind":"note","url":"https://github.com/o/r/blob/abc/src/a.txt#L4-L6","path":"src/a.txt","start":4,"line":6,"rank":2,"text":"Fragile parsing"}' \
+    "$(out '.layers[0].notes[1]')" "an anchored point written in the body"
+  assert_eq '["b.txt",8,8]' "$(out '.layers[0].notes[2] | [.path, .start, .line]')" "an anchored point on one line"
+  assert_eq 3 "$(out '.layers[0].notes | length')" "points"
+}
+
+@test "a point of the body without its rank comes after the ranked ones" {
+  pr 1 layer-a main
+  set_pr 1 '.body = "- 🤖 Do not merge without #12\n- 🤖 [a.txt:7](https://github.com/o/r/blob/abc/a.txt#L7) Fragile parsing\n- 🤖 1/1 Odd name\n- Not a point\n- About 🤖 1/1"'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '[{"kind":"free","rank":1,"text":"Odd name"},{"kind":"free","text":"Do not merge without #12"},{"kind":"note","url":"https://github.com/o/r/blob/abc/a.txt#L7","path":"a.txt","start":7,"line":7,"text":"Fragile parsing"}]' \
+    "$(out '.layers[0].notes')" "points"
+}
+
+@test "a point of the body is read from any list line, numbered, starred or indented" {
+  pr 1 layer-a main
+  set_pr 1 '.body = "1. 🤖 1/4 Numbered\n2. 🤖 2/4 [a.txt:4-6](https://github.com/o/r/blob/abc/a.txt#L4-L6) Numbered and anchored\n\n* 🤖 3/4 Starred\n  - 🤖 4/4 Indented"'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '[[1,"Numbered"],[2,"Numbered and anchored"],[3,"Starred"],[4,"Indented"]]' \
+    "$(out '[.layers[0].notes[] | [.rank, .text]]')" "points"
+}
+
+@test "an unchecked box that submit can check gives its check, taken as it stands; a checked one is left out" {
+  pr 1 layer-a main
+  set_pr 1 '.body = "- [ ] 🤖 2/5 [a.txt:4-6](https://github.com/o/r/blob/abc/a.txt#L4-L6) Fragile parsing\r\n- [ ] 🤖 1/5 Do not merge without #12\r\n- [x] 🤖 3/5 Accepted\r\n* [X] 🤖 Accepted too\r\n- 🤖 4/5 No box\r\n  - [ ] 🤖 5/5 Indented box\r\n- [ ] Run it"'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '{"kind":"free","rank":1,"text":"Do not merge without #12","check":"🤖 1/5 Do not merge without #12"}' \
+    "$(out '.layers[0].notes[0]')" "a free point"
+  assert_eq '{"kind":"note","url":"https://github.com/o/r/blob/abc/a.txt#L4-L6","path":"a.txt","start":4,"line":6,"rank":2,"text":"Fragile parsing","check":"🤖 2/5 [a.txt:4-6](https://github.com/o/r/blob/abc/a.txt#L4-L6) Fragile parsing"}' \
+    "$(out '.layers[0].notes[1]')" "an anchored point"
+  # `submit` ne coche que `- [ ] ` en début de ligne : une autre case ne donne pas `check`.
+  assert_eq '[["No box",false],["Indented box",false]]' \
+    "$(out '[.layers[0].notes[2:][] | [.text, has("check")]]')" "points without a box to check"
+
+  # `check` se donne tel quel à `submit`, et le point accepté ne revient pas.
+  out '{event: "COMMENT", body: "Fine.", checks: [.layers[0].notes[].check // empty]}' >"$BATS_TEST_TMPDIR/submission.json"
+  guided submit 1 "$BATS_TEST_TMPDIR/submission.json"
+  assert_eq 0 "$status" "status of submit"
+  guided notes 1
+  assert_eq '["No box","Indented box"]' "$(out '[.layers[0].notes[].text]')" "points left"
+}
+
+@test "the threads and the points of the body come in one ranking, then the answers" {
+  pr 1 layer-a main
+  thread 1 T1 false "alice:Rename this" "charlouze-dev-agent:🤖 Renamed."
+  thread 1 T2 false "charlouze-dev-agent:🤖 3/4 Third"
+  thread 1 T3 false "charlouze-dev-agent:🤖 Unranked"
+  thread 1 T4 false "charlouze-dev-agent:🤖 1/4 First"
+  # Un point ancré du corps est rendu aussi : s'il redit un fil se juge sur le texte, pas ici.
+  set_pr 1 '.body = "## Points d'"'"'attention\n\n- 🤖 4/4 Fourth\n- 🤖 2/4 Second\n- 🤖 3/4 [a.txt:7](https://github.com/o/r/blob/abc/a.txt#L7) Third again"'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '["T4","Second","T2","Third again","Fourth","T3","T1"]' \
+    "$(out '[.layers[0].notes[] | .id // .text]')" "order"
 }
 
 @test "the threads and their messages are read across pages" {

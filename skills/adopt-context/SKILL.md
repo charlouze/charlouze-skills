@@ -13,7 +13,7 @@ The human runs the **adoption** on one or more contexts of a project that alread
 - **A lead** is a violation a document asserts: a clue for the audit, never a fact.
 - **The adoption draft** is what the adoption writes before its PR: each adopted context's functional spec and glossary, and their lines of the context map.
 - **The adoption PR** carries the draft, without code, to `main`: a stack of one layer.
-- **The ledger** is your working record, in a file outside the repo, kept from step 2 to the end: each document with its date and kind; each rule of the draft with its source document and its audit finding; each lead; each question put to the human and their answer; each issue to open; each **decision to settle**, as the ``Stacked delivery with `implement-spec` `` section of the instructions file defines one.
+- **The ledger** is your working record, in a file outside the repo, kept from step 2 to the end: each document with its date and kind; each rule of the draft with its source document and its audit finding; each lead; each question put to the human and their answer; each issue to open; each **point of attention**, as the ``Stacked delivery with `implement-spec` `` section of the instructions file defines one, free most often.
 
 The arguments name, all optional, the contexts to adopt, the documents that matter, and the issues the PR closes. With none, propose the contexts at step 3.
 
@@ -71,7 +71,7 @@ Fetch, then create the branch `adopt/<context>` (`adopt/<context>+<context>` for
 
 Write each context's `docs/contexts/<context>/SPEC.md` and `GLOSSARY.md`, in the formats of `writing-functional-specs` and `domain.md`, and its lines of `## Contexts` and `## Relationships` in `GLOSSARY-MAP.md`, created when missing. Only the adopted contexts enter `## Contexts`.
 
-- **Intentions come from the documents.** When two documents contradict each other, the most recent wins, and the choice is a decision to settle.
+- **Intentions come from the documents.** When two documents contradict each other, the most recent wins, and the choice is a point of attention.
 - **The root glossary feeds the contexts' glossaries.** A term's `_Code_` line waits for the audit, at step 5.
 - **A partial functional spec is the starting point.** Change none of its rules yourself. A document that contradicts one of its rules, even a more recent one, leaves the rule intact, and is put to the human at step 6.
 - **A lead** goes in the ledger, aimed at the section of the rule it concerns.
@@ -92,12 +92,12 @@ Sort what they return by this table, and record it in the ledger:
 | Documented rule, held by the code | yes | none |
 | Documented rule, done otherwise by the code | yes | violation |
 | Documented rule, behaviour absent | no | gap of intention, citing its document |
-| Documented rule, doubtful | no | gap of intention, and a decision to settle |
+| Documented rule, doubtful | no | gap of intention, and a point of attention |
 | Undocumented behaviour, **wanted** | yes | none |
 | Undocumented behaviour, **not wanted** | the rule the human states | violation |
 | Undocumented behaviour, **later** | no | gap without category |
 | Lead from a document, confirmed | as its rule says | violation |
-| Lead from a document, not reproduced | as its rule says | none; a decision to settle, "fixed since?" |
+| Lead from a document, not reproduced | as its rule says | none; a point of attention, "fixed since?" |
 | Lead in a part not audited | — | cited by the audit issue of its part |
 | Document contradicting a rule of a partial spec | the existing rule, intact | gap of intention, citing its document |
 
@@ -126,9 +126,9 @@ Done when every series is answered, and the draft and the ledger carry the answe
 1. Launch one fresh subagent per functional spec, with [spec-review.md](spec-review.md) as its brief and the paths of the spec and its glossary: it reads them outside the context that wrote them.
 2. Then call the Skill tool with `grid-review` at the spec hook point, on the adoption draft: each adopted context's `SPEC.md` and `GLOSSARY.md`, and `GLOSSARY-MAP.md`. It returns `## Grids at spec`.
 
-Fix each remark you accept; a fix that would change an intention goes to the human first. Each remark you keep as it is becomes a decision to settle, with its justification.
+Fix each remark you accept; a fix that would change an intention goes to the human first. Each remark you keep as it is becomes a point of attention, with its justification.
 
-Done when every remark of both reviews is fixed or a decision to settle.
+Done when every remark of both reviews is fixed or a point of attention.
 
 ### 8. Open the adoption PR
 
@@ -142,11 +142,10 @@ The PR carries, without code: each context's functional spec and glossary, their
 6. **The full body**, its headings in the documents language:
    - *Boundary*: per context, what it covers, what it leaves to whom, its subdomain and its relationships, as the human settled them;
    - *Documents used*: each document, its date and its settled fate, kept or deleted in this PR; or that no document existed;
-   - *To settle*: each decision to settle of the ledger;
    - *Audit coverage*: the sections audited, those not audited, and the audit issues. It stands in for *Manual checks*, which the adoption PR does not have;
    - *Drifts*: the issues created, by kind (violation, gap of intention, gap without category), with the reminder that closing the PR without merging it means closing these issues too, since nothing runs when a PR closes;
    - `Closes #<n>` for each open "Adopt <context>" issue of an adopted context, and each issue the human named at launch.
-7. **The points of attention**, as the ``Stacked delivery with `implement-spec` `` section of the instructions file defines and posts them.
+7. **The points of attention**, those of the ledger and those of the diff in one ranking, as the ``Stacked delivery with `implement-spec` `` section of the instructions file defines and posts them: those it puts in the body go in a *Points of attention* section, titled in the documents language.
 
 Done when the PR's body holds every section, every issue of the ledger is open and listed under *Drifts* or *Audit coverage*, and the points of attention are posted.
 

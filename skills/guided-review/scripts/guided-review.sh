@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Le script de la revue guidée : il lit les fils à juger d'une pile, et y poste
+# Le script de la revue guidée : il lit les points d'attention d'une pile, et y poste
 # les verdicts de l'humain. Il est le seul à lire les points d'attention de la
 # revue guidée et le seul à poster ses verdicts. La pile elle-même, sa forme et
 # les couches sautées, il la lit par `scripts/stack.sh`, à la racine du plugin.
@@ -24,19 +24,37 @@
 #   {"trunk": "<branche>", "layers": [<couche>, … du bas vers le haut]}
 # Une couche donne {number, title, head, base, author}, puis soit `skipped`, la
 # raison pour laquelle elle est sautée, telle que `stack.sh` la donne (`draft`,
-# `above draft`, `approved`), soit `source` et `notes`. `source` dit où vivent
-# ses points d'attention :
+# `above draft`, `approved`), soit `source` et `notes`. `source` dit où l'agent
+# a dû écrire ses points d'attention ancrés, ceux qui portent sur une plage d'un
+# fichier :
 #   threads  l'auteur de la PR n'est pas un utilisateur (l'agent a son identité) :
-#            ils vivent dans des fils de revue
-#   body     sinon : ils vivent dans le corps de la PR, que le script ne lit pas
-# `notes` donne ses fils à juger, les fils non résolus dont le dernier message
-# porte la marque, chacun {kind, id, url, path, line, [rank,] messages: [{author,
-# body}, …]}, de l'un de ces genres :
+#            dans des fils de revue
+#   body     sinon : dans le corps de la PR
+# Les points libres vivent toujours dans le corps.
+#
+# `notes` donne tous les points d'attention de la couche, puis les fils de
+# l'humain auxquels une reprise a répondu. Des fils, il prend les fils à juger,
+# les fils non résolus dont le dernier message porte la marque, chacun {kind, id,
+# url, path, start, line, [rank,] messages: [{author, body}, …]}, `start` et
+# `line` la première et la dernière ligne de sa plage, celle d'origine quand le
+# fil est périmé, de l'un de ces genres :
 #   note     un point d'attention : son premier message porte aussi la marque ;
 #            `rank` est le n de son `🤖 n/m`, absent quand il manque
 #   answer   un fil ouvert par l'humain auquel une reprise a répondu
-# les `note` par rang, celles sans rang ensuite, puis les `answer` ; seulement
-# les `answer` quand `source` est `body`.
+# Les `note` des fils ne comptent que quand `source` est `threads`. Du corps, il
+# prend chaque ligne de liste qui s'ouvre sur la marque, `- [ ] 🤖 <n>/<m> <texte>`,
+# avec ou sans case, rang ou retrait, quelle que soit sa puce (`-`, `*`, `+`, `1.`,
+# `1)`), sauf quand sa case est cochée : le point est alors déjà accepté.
+#   free     un point libre, {kind, [rank,] text, [check]}
+#   note     un point ancré, quand le texte s'ouvre sur son permalien,
+#            `[<chemin>:<début>-<fin>](<permalien>) <texte>` (ou `<chemin>:<ligne>`) :
+#            {kind, url, path, start, line, [rank,] text, [check]}, sans `id`
+# `check` est le texte exact de la ligne après `- [ ] `, à donner tel quel dans les
+# `checks` de `submit` ; absent quand la ligne ne s'ouvre pas sur `- [ ] `.
+# `source` n'écarte aucun point du corps : un point ancré du corps peut donc redire
+# un fil, ce que seul le texte dit, et que l'appelant juge.
+# Il les classe ainsi : les points des fils et du corps par rang, ceux sans rang
+# ensuite, puis les `answer`.
 #
 # `submit` soumet la revue d'une couche, d'après un fichier JSON :
 #   {"event": "COMMENT" | "REQUEST_CHANGES" | "APPROVE", "body": "…",
@@ -120,18 +138,18 @@ read_stack() { # PR
   esac
 }
 
-# Les fils à juger d'une PR, en JSON, dans l'ordre où les présenter.
+# Les fils à juger d'une PR, en JSON.
 to_judge() { # numéro source
   threads "$1" | j -sc --arg mark "$mark" --arg source "$2" "$jq_by_agent"'
     def rank: .body | capture("^" + $mark + " (?<n>[0-9]+)/[0-9]+") | .n | tonumber;
     [.[] | select((.isResolved | not) and (.comments.nodes | last | by_agent)) | .comments.nodes as $messages
       | {kind: (if $messages[0] | by_agent then "note" else "answer" end),
-         id, url: $messages[0].url, path, line: (.line // .originalLine)}
+         id, url: $messages[0].url, path,
+         start: (if .line then .startLine // .line else .originalStartLine // .originalLine end),
+         line: (.line // .originalLine)}
       + ([$messages[0] | select(by_agent) | rank] | if length > 0 then {rank: .[0]} else {} end)
       + {messages: [$messages[] | {author: (.author.login // "ghost"), body}]}]
-    | [.[] | select(.kind == "note" and $source == "threads")] as $notes
-    | ($notes | map(select(.rank)) | sort_by(.rank)) + ($notes | map(select(.rank | not)))
-      + map(select(.kind == "answer"))'
+    | map(select(.kind == "answer" or $source == "threads"))'
 }
 
 # L'auteur d'une PR et la source de ses points d'attention, en JSON.
@@ -142,17 +160,38 @@ pr_author() { # numéro
        source: (if (.is_bot // false) or (.login // "" | startswith("app/")) then "threads" else "body" end)}'
 }
 
+# Les points d'attention du corps d'une PR, en JSON, dans l'ordre du corps, sans
+# ceux dont la case est cochée. `check` ne va qu'à une case que `submit` sait cocher.
+body_points() { # numéro
+  gh pr view "$1" --json body | j -c --arg mark "$mark" '
+    [.body // "" | split("\n")[] | rtrimstr("\r") | . as $line
+     | capture("^\\s*([-*+]|[0-9]+[.)])\\s+(\\[(?<box>[ xX])\\]\\s+)?" + $mark + "\\s*((?<rank>[0-9]+)/[0-9]+\\b\\s*)?(?<text>.*)$")
+     | select(.box | IN("x", "X") | not)
+     | (if .rank then {rank: (.rank | tonumber)} else {} end) as $rank
+     | ([.text | capture("^\\[(?<path>[^\\]]+):(?<start>[0-9]+)(-(?<line>[0-9]+))?\\]\\((?<url>[^)]+)\\) *(?<text>.*)$")] | first) as $anchor
+     | if $anchor then
+         {kind: "note", url: $anchor.url, path: $anchor.path, start: ($anchor.start | tonumber),
+          line: ($anchor.line // $anchor.start | tonumber)} + $rank + {text: $anchor.text}
+       else {kind: "free"} + $rank + {text} end
+     | if $line | startswith("- [ ] ") then .check = ($line | ltrimstr("- [ ] ")) else . end]'
+}
+
 # Une couche : ce qui la décrit, puis la raison pour laquelle elle est sautée,
-# ou sa source et ses fils à juger.
+# ou sa source et ses points d'attention, en un seul classement.
 layer() { # couche-lue-par-stack.sh
-  local number info
+  local number info source
   number=$(j -r .number <<<"$1")
   info=$(pr_author "$number")
+  source=$(j -r .source <<<"$info")
   if [ -n "$(j -r '.skipped // ""' <<<"$1")" ]; then
     j -c --argjson info "$info" '{number, title, head, base, author: $info.author, skipped}' <<<"$1"
   else
-    j -c --argjson info "$info" --argjson notes "$(to_judge "$number" "$(j -r .source <<<"$info")")" \
-      '{number, title, head, base, author: $info.author, source: $info.source, notes: $notes}' <<<"$1"
+    j -c --argjson info "$info" --argjson threads "$(to_judge "$number" "$source")" \
+      --argjson body "$(body_points "$number")" '
+      # Les points par rang, ceux sans rang ensuite, puis les réponses des reprises.
+      def ranked: (map(select(.rank)) | sort_by(.rank)) + map(select(.kind != "answer" and (.rank | not)))
+        + map(select(.kind == "answer"));
+      {number, title, head, base, author: $info.author, source: $info.source, notes: ($threads + $body | ranked)}' <<<"$1"
   fi
 }
 
