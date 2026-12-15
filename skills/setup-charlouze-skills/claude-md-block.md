@@ -1,6 +1,6 @@
 # The CLAUDE.md block
 
-The plugin's instructions live in one block of the instructions file (the file holding `## Agent skills`, `CLAUDE.md` or `AGENTS.md`). The plugin owns the block; the human may still edit its values, and an edited value holds.
+The plugin's instructions live in one block of the instructions file (the file holding `## Agent skills`, `CLAUDE.md` or `AGENTS.md`). The plugin owns the block; the human may still edit its instructions, and an edited instruction holds until the human settles it.
 
 ## The block
 
@@ -22,6 +22,8 @@ Git history: tidy your commits freely until a branch's first push; after it, rew
 Run: reserved zones declared in `docs/agents/run.md`, applied by ``Stacked delivery with `implement-spec` ``.
 
 Models: the model and effort of two subagent roles, declared in `docs/agents/models.md`, one line per role, `- <role>: <value>`; launch each subagent of a role with that role's model and effort. The roles, a closed list: `Grid review`, each grid subagent that `grid-review` launches, at every hook point; `Run exploration`, the optional exploration subagent of `/implement-spec`, launched with a subagent type that can write files, since it saves its notes. A role is added when a skill reads it, not before. A value is `session`, or one of the model aliases a subagent launch accepts, `sonnet`, `opus`, `haiku` or `fable`, optionally followed by a comma and an effort (`low`, `medium`, `high`, `xhigh` or `max`): `sonnet, low`. An alias follows its model's latest version. A missing file, a missing role or `session` leave the subagent the session's model and effort; a model without an effort keeps the session's effort. An unreadable line, with an unknown role or a value outside these lists, counts as missing, and whoever reads the file says so in one line of its final report, quoting each unreadable line: `grid-review` at the end of its report, `/implement-spec` in its end-of-run report. Every other subagent, implementers, `code-review`'s axes and `/rework-stack`'s included, keeps the session's model and effort.
+
+Setup version: <commit>
 
 ### Slicing with `to-tickets`
 
@@ -186,17 +188,26 @@ What each one is for:
 - **`Change spec`** points `/to-spec` at the instructions that complete it, which [change-spec-file.md](change-spec-file.md) plans.
 - **`Git history`** states the policy in short, so that no session rewrites a pushed branch, and points at the whole policy, which [git-history-file.md](git-history-file.md) plans.
 - **`Run`** points at the project's reserved zones, which [run-file.md](run-file.md) plans.
+- **`Setup version`** is the plugin commit whose instructions the last setup wrote, in full, from the classification script's `setupVersion`. It is no instruction: only this setup writes it, and it stays the block's last line, before its sections. A rerun compares each instruction with the plugin's text at that commit to tell an untouched instruction from an edit ([ADR 0009](../../docs/adr/0009-mise-en-place-met-a-jour-ses-consignes.md)).
 - **`Models`** gives the model and effort of the grid and exploration subagents, from the project's declaration, which [models-file.md](models-file.md) plans. It is the only source of the reading rule, so that the plugin keeps it up to date in every project, and it completes `/implement-spec`'s exploration step without replacing it.
 - **``Slicing with `to-tickets` ``** completes `/to-tickets` for a change spec written by the `Change spec` instructions.
 - **``Stacked delivery with `implement-spec` ``** has `/implement-spec` deliver the tickets of a change spec as one native stack, one layer per ticket, in place of its integration branch. It runs a ticket that touches a reserved zone in the main repository, and links the stack through the `gh stack` extension, which step 2 checks.
-- **``Stacked delivery with `implement` ``** has `/implement`, given two or more tickets, deliver them as one native stack in an order it infers from the tickets and the code, by reference to ``Stacked delivery with `implement-spec` ``, whose clauses it rereads by their titles. That section stays as it is, under its heading: a renamed or rewritten section would never reach a project already set up, since a present section keeps its content.
+- **``Stacked delivery with `implement` ``** has `/implement`, given two or more tickets, deliver them as one native stack in an order it infers from the tickets and the code, by reference to ``Stacked delivery with `implement-spec` ``, whose clauses it rereads by their titles.
 - **``Autonomous triage with `triage` ``** has `/triage` triage on its own, the tickets of its buckets or those named, without waiting for the human or grilling them: it decides a state only on what is written, sends to `needs-info` whatever needs a preference of the human's, and writes nothing but labels, comments and closed issues.
-- **`Domain docs through the change spec`** keeps the domain docs a grilling settles for the change spec: `domain-modeling` writes none of them while grilling, `/to-spec` gives the blocks and an `ADRs` section the human reviews right after the blocks, and `/to-tickets` gives each ADR to one ticket, which writes and numbers it in its layer. It completes the `Change spec` instructions and ``Slicing with `to-tickets` `` without rewriting them, so that it reaches a project already set up, since a present section keeps its content.
+- **`Domain docs through the change spec`** keeps the domain docs a grilling settles for the change spec: `domain-modeling` writes none of them while grilling, `/to-spec` gives the blocks and an `ADRs` section the human reviews right after the blocks, and `/to-tickets` gives each ADR to one ticket, which writes and numbers it in its layer. It completes the `Change spec` instructions and ``Slicing with `to-tickets` `` without rewriting them.
 
 ## Planning the change
 
-- **No `## charlouze-skills` heading in the file**: plan the whole block, placed right after the `## Agent skills` section: after its last line, before the next `#` or `##` heading, or at the end of the file. One blank line separates it from its neighbours.
-- **The heading exists**: keep the block where it is, and plan only what it lacks. One blank line goes before each addition.
-  - **A missing line** goes after the block's last line, before its first section.
-  - **A missing section** goes at the block's end, in the order the block above gives.
-- **What is present is the human's.** A present line keeps its value, whatever it is: when `Language of produced documents` is present, do not ask its question. A present section keeps its content as it stands. When that content differs from the plugin's, list the section by its heading under **Kept**, with "the plugin's section" as the value this setup would have written, never its content.
+Plan it by the entries of the classification script (step 3) whose `file` is the instructions file: the script alone tells where an instruction starts and ends, and what to do with it. Every instruction of the block has its entry; `Language of produced documents`, `Setup version` and the sections the plugin never carried, the human's own, have none and stay as they are.
+
+- **No `## charlouze-skills` heading in the file**: plan the whole block, placed right after the `## Agent skills` section: after its last line, before the next `#` or `##` heading, or at the end of the file. One blank line separates it from its neighbours. Its `Setup version` line takes the script's `setupVersion`; with none, leave the line out.
+- **The heading exists**: keep the block where it is, and plan each entry by its `action`:
+  - `none`: nothing;
+  - `update`: replace the lines of its `range` with its plugin text;
+  - `add`: insert its plugin text after the line `after`, with one blank line before it; entries with the same `after` go in the order of the entries;
+  - `remove`: delete the lines of its `range`, and the blank line before them;
+  - `keep`: nothing; list it under **Kept** by its label or heading, with "the plugin's text" as the value this setup would have written, never its content.
+
+  Every line number is the file's as it stands: apply the entries from the bottom of the file up, so that no write moves the lines of another.
+- **`Language of produced documents`**: a present line keeps its value, and its question is not asked. A missing one goes after the block's last line, before `Setup version` and the first section.
+- **`Setup version`**: when this plan holds another of the plugin's changes, or the line is missing, plan the line `Setup version: <setupVersion>` in place of the present one, or as the block's last line, before its sections. The line is one of the plugin's changes, so it moves only with their yes. With no `setupVersion` from the script, plan nothing for it: the line keeps its value, and the report says why: the plugin's commit is not on GitHub, a checkout's unpushed `HEAD`, or could not be read.

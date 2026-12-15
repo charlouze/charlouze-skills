@@ -62,7 +62,7 @@ Lancez-les dans un terminal à la racine du dépôt : `--scope project` inscrit 
 
 La première commande ne sert que si Claude Code ne connaît pas encore la marketplace de `mattpocock-skills`, dont le plugin dépend.
 
-Puis, dans une session du projet : `/setup-matt-pocock-skills`, puis `/setup-charlouze-skills`. La mise en place montre chaque changement avant de l'écrire, ne commite rien, se relance sans risque et finit par ce qui reste à faire.
+Puis, dans une session du projet : `/setup-matt-pocock-skills`, puis `/setup-charlouze-skills`. La mise en place montre chaque changement avant de l'écrire, ne commite rien, se relance sans risque et finit par ce qui reste à faire. Relancez-la pour recevoir une nouvelle version du plugin : elle met à jour les consignes que personne n'a retouchées.
 
 Le plugin n'a pas de version : chaque fusion sur `main` en fait une.
 
@@ -70,7 +70,7 @@ Le plugin n'a pas de version : chaque fusion sur `main` en fait une.
 
 | Skill | Ce qu'elle fait, ou ce que le plugin y change | Lancée par | Détail |
 |---|---|---|---|
-| `setup-charlouze-skills` | Prépare le dépôt : ses consignes, ses déclarations et ses réglages GitHub, dont `docs/agents/models.md`, le modèle et l'effort des subagents de grille et d'exploration. | l'humain | [skill](skills/setup-charlouze-skills/SKILL.md), [fichier des modèles](skills/setup-charlouze-skills/models-file.md) |
+| `setup-charlouze-skills` | Prépare le dépôt : ses consignes, ses déclarations et ses réglages GitHub, dont `docs/agents/models.md`, le modèle et l'effort des subagents de grille et d'exploration. Relancée pour recevoir une nouvelle version du plugin, elle met à jour les consignes que personne n'a retouchées, repérées par le commit du plugin qu'elle a écrit. | l'humain | [skill](skills/setup-charlouze-skills/SKILL.md), [fichier des modèles](skills/setup-charlouze-skills/models-file.md), [ADR 0009](docs/adr/0009-mise-en-place-met-a-jour-ses-consignes.md) |
 | `grid-review` | Juge par les grilles du projet un brouillon de spec de changement ou un diff, aux trois points d'accroche, et un brouillon d'adoption au point spec, avec le modèle que déclare le projet. Lit un diff fichier par fichier et dit ce qu'elle n'a pas lu ; sur le diff d'une pile, ne rend que les remarques qui méritent un commit et compte les autres. | `/to-spec`, `/adopt-context`, `code-review`, la revue de pile de `/implement-spec` ou `/implement` | [skill](skills/grid-review/SKILL.md), [ADR 0001](docs/adr/0001-grilles-axe-de-revue-separe.md), [ADR 0008](docs/adr/0008-grilles-jugent-la-pile-une-fois.md) |
 | `writing-functional-specs` | Donne la forme et les invariants d'une spec fonctionnelle. | `/to-spec`, `/adopt-context` | [skill](skills/writing-functional-specs/SKILL.md) |
 | `adopt-context` | Adopte des contextes d'un projet qui a déjà du code : leur spec fonctionnelle, leur glossaire et leur ligne de carte, puis une PR d'adoption et ses issues de dérive. | l'humain | [skill](skills/adopt-context/SKILL.md) |
