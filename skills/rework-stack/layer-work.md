@@ -42,13 +42,13 @@ Done when every task has its response, its commit when it has one, and, on an ad
 
 ## Check the added commits
 
-Tidy the commits you added among themselves as you like: none of them is pushed yet. Then run the project's tests, then `code-review` with the layer's pushed head (`origin/<head>`) as its fixed point, then `grid-review` on the same fixed point: both judge your added commits alone. Correct or justify each remark.
+Tidy the commits you added among themselves as you like: none of them is pushed yet. Then run the project's tests, then `code-review`, without grids, since a rework's small corrections are not worth the grid subagents, with the layer's pushed head (`origin/<head>`) as its fixed point: it judges your added commits alone. Correct or justify each remark.
 
 When the tests are still red after three attempts at fixing them, stop: commit what you have on `rework/<head>`, and report the failure and its reason.
 
-Merge into the layer nothing but what the session asks: its parent, once pushed. When the session resumes you after that merge, resolve the conflict or the red test, rerun the tests, and, after a conflict, `code-review` and `grid-review` on the commits added since the pushed head; then report again.
+Merge into the layer nothing but what the session asks: its parent, once pushed. When the session resumes you after that merge, resolve the conflict or the red test, rerun the tests, and, after a conflict, `code-review`, without grids, on the commits added since the pushed head; then report again.
 
-Done when the tests are green and every remark of both reviews is corrected or justified, or the failure is reported.
+Done when the tests are green and every remark of the review is corrected or justified, or the failure is reported.
 
 ## Report
 
