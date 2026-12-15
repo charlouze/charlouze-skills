@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Un `gh` simulé pour les tests des scripts qui lisent GitHub, `stack.sh`,
-# `rework-stack.sh`, `guided-review.sh` et `closing-links.sh` : il répond, à partir
+# `rework-stack.sh`, `guided-review.sh`, `closing-links.sh` et
+# `classify-instructions.sh` : il répond, à partir
 # d'un monde JSON préparé par le test, aux seules commandes que les scripts
 # lancent, et garde ce qu'on lui poste. Ni GitHub ni réseau.
 #
@@ -12,6 +13,8 @@
 #   FAKE_GH_TOKENS     s'il est posé, une ligne par variable de jeton
 #                      (`GH_TOKEN`, `GITHUB_TOKEN`) que voit chaque commande
 #   FAKE_GH_PAGE_SIZE  la taille d'une page (défaut : 100)
+#   FAKE_GH_GIT        un dépôt git qui tient lieu de dépôt GitHub, pour les
+#                      commits d'un chemin, un commit et un fichier à un commit
 #   FAKE_GH_FAIL       fait échouer toute commande dont les arguments le contiennent,
 #   FAKE_GH_FAIL_CODE  avec ce code (défaut : 1)
 #
@@ -118,6 +121,68 @@ pr_list() { # --base|--head branche --state open --json number
   [ "$3 $4 $5 $6" = "--state open --json number" ] || fail "pr list: unexpected arguments: $*"
   j -c --arg key "$key" --arg branch "$2" \
     '[.prs[] | select(.state == "OPEN" and .[$key] == $branch) | {number}]' "$world"
+}
+
+# L'historique d'un dépôt, lu dans FAKE_GH_GIT comme GitHub le donne : les
+# commits qui touchent un chemin, sans suivre un renommage ; un commit, ses
+# parents et ses fichiers, un renommage avec son ancien chemin ; un fichier brut
+# à un commit.
+api_repo() { # chemin [--paginate] [-H en-tête] [--jq filtre]
+  local path=$1 filter=. paginate=no git=${FAKE_GH_GIT:?} sha file query pair all page out
+  shift
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --paginate) paginate=yes ;;
+      -H) shift ;;
+      --jq)
+        filter=$2
+        shift
+        ;;
+      *) fail "api: unexpected argument: $1" ;;
+    esac
+    shift
+  done
+  case $path in
+    repos/*/*/commits\?*)
+      query=${path#*\?}
+      sha="" file=""
+      for pair in ${query//&/ }; do
+        case $pair in
+          sha=*) sha=${pair#sha=} ;;
+          path=*) file=${pair#path=} ;;
+        esac
+      done
+      git --git-dir="$git" rev-parse --verify -q "$sha^{commit}" >/dev/null || fail "No commit found for SHA: $sha (HTTP 422)"
+      all=$(git --git-dir="$git" log --format=%H "$sha" -- "$file" | while read -r c; do
+        j -nc --arg sha "$c" --arg message "$(git --git-dir="$git" log -1 --format=%B "$c")" '{sha: $sha, commit: {message: $message}}'
+      done | j -sc .)
+      page=0
+      while :; do
+        out=$(j -c --argjson from $((page * size)) --argjson size "$size" '.[$from:($from + $size)]' <<<"$all")
+        j -r "$filter" <<<"$out"
+        page=$((page + 1))
+        if [ "$paginate" != yes ] || [ "$(j --argjson from $((page * size)) 'length > $from' <<<"$all")" != true ]; then break; fi
+      done
+      ;;
+    repos/*/*/commits/*)
+      sha=$(git --git-dir="$git" rev-parse --verify -q "${path##*/}^{commit}") || fail "No commit found for SHA: ${path##*/} (HTTP 422)"
+      git --git-dir="$git" diff-tree -r -M --root --no-commit-id --name-status "$sha" \
+        | j -Rn --arg sha "$sha" --arg parents "$(git --git-dir="$git" log -1 --format=%P "$sha")" '{
+            sha: $sha,
+            parents: [$parents | splits(" ") | select(. != "") | {sha: .}],
+            files: [inputs | split("\t") | if .[0] | startswith("R")
+              then {filename: .[2], status: "renamed", previous_filename: .[1]}
+              else {filename: .[1], status: ({A: "added", M: "modified", D: "removed"}[.[0]] // "changed")} end]
+          }' | j -r "$filter"
+      ;;
+    repos/*/*/contents/*)
+      file=${path#repos/*/*/contents/}
+      sha=${file#*\?ref=}
+      file=${file%%\?*}
+      git --git-dir="$git" show "$sha:$file" 2>/dev/null || fail "Not Found (HTTP 404)"
+      ;;
+    *) fail "api: unexpected path: $path" ;;
+  esac
 }
 
 # Les éléments que paginent les requêtes, sous leur forme GraphQL.
@@ -284,5 +349,6 @@ case "${1:-} ${2:-}" in
   "api graphql") shift 2 && api_graphql "$@" ;;
   "api user") j -nc --arg login "$user" --arg type "${FAKE_GH_USER_TYPE:-User}" '{login: $login, type: $type}' ;;
   "api --paginate") shift 2 && api_rest "$@" ;;
+  "api repos/"*) shift && api_repo "$@" ;;
   *) fail "unexpected command: $*" ;;
 esac

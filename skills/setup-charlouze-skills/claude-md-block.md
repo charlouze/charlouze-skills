@@ -4,6 +4,8 @@ The plugin's instructions live in one block of the instructions file (the file h
 
 ## The block
 
+The classification script reads this heading and the first code fence under it, in every version of the plugin: rename neither, and keep the block in that fence.
+
 ```markdown
 ## charlouze-skills
 
