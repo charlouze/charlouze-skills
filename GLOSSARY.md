@@ -50,7 +50,7 @@ Ce qu'aucune spec fonctionnelle ne décrit : un comportement du code, ou une int
 _Avoid_ : écart, trou
 
 **Grille** (*Grid*) :
-Une skill d'évaluation qu'un projet déclare à un ou plusieurs points d'accroche, sur une zone de code. Chacune de ses remarques est corrigée ou justifiée ; sa note, si elle en donne une, ne fait qu'informer.
+Une skill d'évaluation qu'un projet déclare à un ou plusieurs points d'accroche, sur une zone de code. Chacune des remarques qu'elle rend est corrigée, justifiée ou soumise à l'humain ; en revue de pile, elle écarte et compte celles qui ne méritent pas un commit. Sa note, si elle en donne une, ne fait qu'informer.
 _Avoid_ : standard, checklist
 
 **Point d'accroche** (*Hook point*) :
@@ -79,6 +79,18 @@ _Avoid_ : nettoyage, squash
 **Enchaînement** (*Run*) :
 La passe où l'agent livre seul un ou plusieurs tickets en une pile, une couche par ticket : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, par `/implement`.
 _Avoid_ : série, lot, boucle
+
+**Revue de couche** (*Layer review*) :
+La revue d'une couche d'un enchaînement avant qu'elle soit prête à relire, par les axes Standards et Spec, sans grille.
+_Avoid_ : revue rapide
+
+**Revue de pile** (*Stack review*) :
+La passe où les grilles jugent une fois, en fin d'enchaînement, le diff des couches prêtes à relire qu'il a livrées.
+_Avoid_ : revue poussée, revue finale ; à ne pas confondre avec la revue guidée, celle de l'humain
+
+**Correcteur de pile** (*Stack fixer*) :
+Le sous-agent qui corrige, dans les couches fautives, ce que la revue de pile a rendu.
+_Avoid_ : implémenteur (celui d'un ticket), finalisation
 
 **Bloqueur** (*Blocker*) :
 Un ticket qui doit être poussé avant qu'un autre démarre : natif quand il est déclaré sur l'issue, déduit quand l'enchaînement de `/implement` le tire des tickets et du code.

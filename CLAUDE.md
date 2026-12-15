@@ -18,7 +18,7 @@ Language of produced documents: French
 
 Grids: declared in `docs/agents/grids.md`, applied by `grid-review`.
 
-Code review: whenever you run `code-review`, whoever asked for it (the human, `/implement`, `/implement-spec`), also call the Skill tool with `grid-review` on the same fixed point, and report its `## Grids` section beside `## Standards` and `## Spec`.
+Code review: whenever you run `code-review`, whoever asked for it, give its Standards axis the ADRs and the glossaries of the contexts the diff touches among its sources, and this text in its prompt, as it stands: "Names: list every name the diff introduces or renames, then hold each one, one by one, against the `_Code_:` and `_Avoid_` lines of the glossaries of the contexts it touches. A shortened name fails when what remains is, or reads as, another term of the glossary or of the code. Report only the names that fail." Then, unless the instruction or skill that runs the review asks for it without grids, also call the Skill tool with `grid-review` on the same fixed point, and report its `## Grids` section beside `## Standards` and `## Spec`.
 
 Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.md`.
 
@@ -50,9 +50,9 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
 - **A reserved zone found late.** An implementer in a worktree that finds it must touch a reserved zone hands back before touching it, with its work committed. Its ticket becomes reserved and resumes in the main repository on the same branch, once its worktree is removed: the ticket goes on, since this is none of the cases of `Stopping a ticket`.
 - **Layer cycle.** Each implementer subagent runs its layer's whole cycle:
   1. build the ticket with `tdd`;
-  2. review the layer alone, its diff against the layer below, with `code-review`, to which the `Code review` line joins `grid-review`;
+  2. review the layer alone, its diff against the layer below, with `code-review` without grids: the layer review. No grid runs before the stack review;
   3. fix in the layer what the review raises, then tidy its commits as the git history policy says before the first push. Then wait for this layer's turn to push;
-  4. rebase onto the current top of the stack: nothing of the layer is pushed yet, so `Git history` allows it. Rerun the tests, and `code-review` too when the rebase had conflicts;
+  4. rebase onto the current top of the stack: nothing of the layer is pushed yet, so `Git history` allows it. Rerun the tests, and the layer review too, without grids, when the rebase had conflicts;
   5. push, check with `git ls-remote` that the remote branch points at your local tip, then open a ready-for-review pull request whose base is the layer below (`main` for the first), and give it its points of attention;
   6. from the second layer on, link the stack with `gh stack link`, giving the pull request numbers from bottom to top so that it pushes nothing.
 - **One push at a time.** Layers are pushed one at a time, in the order their tickets reach the end of step 3, which never puts a layer below one of its blockers. A pushed layer is never rewritten (`Git history`).
@@ -64,7 +64,25 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
   4. a human action is needed: an access, an account, a secret.
 
   Comment on the stopped ticket with the question and what was tried, and swap its `ready-for-agent` role's label, if it has one, for the `needs-info` role's. Its descendants wait; the other tickets go on.
-- **Draft layer.** A stopped ticket's partial work comes last. It waits until every other ticket the run starts is pushed or stopped, tidies its commits, then runs steps 4 to 6 of the layer cycle, opening a draft pull request without `Closes`; its review waits for the relaunch. Several stopped tickets give as many draft layers, one above the other. Only a draft layer stacks above a draft layer, so merging the stack stops below the lowest one.
+- **Stack review.** Once every ticket the run starts is pushed or stopped (the descendants of a stopped ticket do not count), and before any draft layer is laid, so that it lies on a top already corrected, run `grid-review` once, at the review hook point, on the diff of the ready-for-review layers the run delivered, naming it as the diff of a stack. Its fixed point is the base of the lowest of these layers: `main` at the first launch; at a relaunch, what lies under the first layer finished or added. This alone keeps a layer from being judged twice. You launch it and receive its report, a run of a single layer included. With no ready-for-review layer, there is no stack review; with no remark returned, go straight to the draft layers, then to the report. The stack review is not run again after the corrections.
+- **Stack corrections.** When the stack review returns remarks, launch a single stack fixer, a fresh subagent, with the report and the stack. Do not fix them yourself, nor resume the implementers: their context is long, and their cache most often expired. From the bottom up, locally and pushing nothing before step 4, the stack fixer:
+  1. finds each remark's layer by the commit that wrote the code it targets, and splits by layer a remark that touches several;
+  2. fixes each faulty layer by `fixup!` or `amend!` commits, as `Git history` says, and merges each layer into the one above it, up to the top, running the tests in each;
+  3. runs `code-review` once, without grids, on the diff between the old top and the new one, and fixes what it raises by going through step 2 again, without a second review;
+  4. pushes from the bottom up, without force, each layer the corrections or the merges changed, as `Git history` allows for a stack review's corrections, checking with `git ls-remote` that each remote branch points at its local tip;
+  5. gives each layer the points of attention of its added commits, as a relaunch does.
+
+  What the stack fixer does not fix becomes a free point of attention of the layer it targets, with the remark, what fixing it would cost and what leaving it costs:
+  - a remark whose fix would contradict a functional spec or an ADR;
+  - a fix whose tests still fail after three attempts: it withdraws it, since nothing is pushed;
+  - a remark that needs a reserved zone touched while the main repository has changes.
+
+  A fix that departs from the change spec's design is made, and becomes a point of attention, as `Departing from the design` says.
+
+  A stack fixer running short of context stops during step 2, after a finished layer, pushing nothing and having nothing reviewed: it hands back its local branches and the remarks left, and a fresh stack fixer goes on; the one that finishes the last layer alone runs steps 3 to 5.
+
+  The stack fixer works in a worktree of its own, and in the main repository for a layer that touches a reserved zone, when the main repository has no changes.
+- **Draft layer.** A stopped ticket's partial work comes last. It waits until every other ticket the run starts is pushed or stopped, and until the stack corrections are done, then tidies its commits, then runs steps 4 to 6 of the layer cycle, opening a draft pull request without `Closes`; its review waits for the relaunch. Several stopped tickets give as many draft layers, one above the other. Only a draft layer stacks above a draft layer, so merging the stack stops below the lowest one.
 - **Relaunch.** On a change spec whose stack is still open, first finish each draft layer, from the bottom up, whatever its ticket's label. The layer is pushed, so it changes by added commits only (`Git history`):
   1. when the layers below it have moved, merge its parent into it: `main` once the human has merged them, since the finalization rewrote them, or the lower draft layer once that one has gained commits;
   2. run steps 1 to 3 of the layer cycle, without tidying;
@@ -82,10 +100,11 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
 - **Departing from the design.** An implementer may depart from the change spec's design, as a point of attention. When the departure touches what a later ticket depends on, it also corrects the design in the change spec, where later implementers read it.
 - **Off the ticket.** A drift spotted outside the ticket becomes at once an issue, as the `Drift` section of `docs/agents/triage-labels.md` says, and the pull request cites it. The layer keeps to its ticket: the issue is worked after the run.
 - **Main repository at the end.** When you noted its branch at launch, switch it back to that branch, and apply the stash set aside then, if any, dropping it once applied. When it has changes by then, touch nothing.
-- **Report.** End the run with one comment on the change spec, in two parts, each under its own heading in the documents language. First, what happened:
+- **Report.** Once the stack corrections are done, end the run with one comment on the change spec, in two parts, each under its own heading in the documents language. First, what happened:
   - the stack, by the link `gh stack link` prints (a single ticket's pull request, by its own link), and each layer: its ticket's title and its pull request's link;
   - each point of attention, with its layer;
   - each layer with many points of attention, beyond about five: its ticket was likely too big, or underspecified;
+  - for each grid of the stack review: the remarks fixed, those turned into points of attention, the number discarded, and what its subagent says it did not read;
   - the stopped tickets: each one's question and its draft layer's link;
   - each ticket not taken, with its reason, and its branch when it holds work;
   - when the main repository was left with changes at the end: the branch it is on, and the stash that holds the changes set aside at launch, if any.
@@ -99,7 +118,7 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
 
 ### Stacked delivery with `implement`
 
-When you run `/implement` with two or more ticket references, deliver those tickets as one stack of pull requests, one layer per ticket, as ``Stacked delivery with `implement-spec` `` says, instead of working them in the session and committing them to the current branch. This replaces `/implement`'s last step and its single agent; the rest of `/implement` holds: each ticket's title stated before starting, `tdd`, `code-review`. With a single ticket, a spec or a description, this section does not apply, and `/implement` runs as it is.
+When you run `/implement` with two or more ticket references, deliver those tickets as one stack of pull requests, one layer per ticket, as ``Stacked delivery with `implement-spec` `` says, instead of working them in the session and committing them to the current branch. This replaces `/implement`'s last step and its single agent; the rest of `/implement` holds: each ticket's title stated before starting, `tdd`, `code-review` as the layer cycle runs it. With a single ticket, a spec or a description, this section does not apply, and `/implement` runs as it is.
 
 - **One implementer per ticket.** Each ticket is built by its own implementer subagent, which runs the whole layer cycle in its own worktree; you implement nothing in the session. A reserved ticket, one that touches a zone `docs/agents/run.md` declares, runs in the main repository instead, as ``Stacked delivery with `implement-spec` `` says. A stash set aside at launch is named after the run's ticket numbers, since there is no change spec to name it after.
 - **Launch.** The run's tickets are those the human names, whatever their label. Do not assign a ticket when it starts. Not taken, each with its reason, given in the documents language:

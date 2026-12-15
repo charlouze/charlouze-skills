@@ -9,7 +9,7 @@ Une skill de Matt est complétée par des consignes que pointe le `CLAUDE.md` du
   - `to-tickets` par la consigne de découpage du bloc `CLAUDE.md`, et par la même section, qui confie chaque ADR à un ticket ;
   - `implement-spec` par la consigne d'empilement du bloc `CLAUDE.md` (ADR 0003) ;
   - `implement`, lancée avec plusieurs tickets, par la section du bloc `CLAUDE.md` qui la fait livrer comme la consigne d'empilement, à laquelle elle renvoie ;
-  - `code-review` par `grid-review`, que la même ligne de `CLAUDE.md` joint à toute revue (ADR 0001), si bien que `/implement` et `/implement-spec` reçoivent l'axe Grilles sans être remplacées ;
+  - `code-review` par la ligne `Code review` du bloc `CLAUDE.md`, qui renforce l'axe Standards sur les noms et les ADR, et joint `grid-review` à toute revue que son appelant ne demande pas sans grilles (ADR 0001) ; la consigne d'empilement demande ses revues de couche sans grilles, et lance `grid-review` une fois sur la pile ;
   - `domain-modeling` par `docs/agents/domain.md`, et par la section ``Domain docs through the change spec`` du bloc `CLAUDE.md`, qui lui fait garder pour la spec de changement les termes et les ADR qu'elle tranche pendant un grilling ;
   - `triage` par `docs/agents/triage-labels.md`, et par la section du bloc `CLAUDE.md` qui la fait trier seule, sans attendre l'humain ni le cuisiner ;
   - `pr` par ce que la consigne d'empilement demande au corps de chaque PR.
