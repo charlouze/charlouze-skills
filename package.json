@@ -3,7 +3,7 @@
   "private": true,
   "description": "Outils de développement du plugin charlouze-skills : seulement les tests des scripts.",
   "scripts": {
-    "test": "bats scripts skills/finalize-stack/scripts skills/guided-review/scripts skills/rework-stack/scripts skills/setup-charlouze-skills/scripts"
+    "test": "bats .github scripts skills/finalize-stack/scripts skills/guided-review/scripts skills/rework-stack/scripts skills/setup-charlouze-skills/scripts"
   },
   "devDependencies": {
     "bats": "1.13.0"

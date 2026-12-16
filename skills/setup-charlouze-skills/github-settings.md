@@ -28,13 +28,13 @@ A private repository on a free plan has neither rulesets nor branch protection: 
 
 The merge settings, in one command that sends only the fields of the missing settings. `merge_commit_title` and `merge_commit_message` go together: when either is missing, send both.
 
-```
+```bash
 gh api -X PATCH repos/<owner>/<repo> -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false -f merge_commit_title=PR_TITLE -f merge_commit_message=BLANK
 ```
 
 Dismissing stale approvals, by a ruleset of its own. It adds to the branch protection and the rulesets already there, without changing them: when several apply, GitHub enforces the strictest.
 
-```
+```bash
 gh api -X POST repos/<owner>/<repo>/rulesets --input - <<'EOF'
 {
   "name": "Dismiss stale approvals",

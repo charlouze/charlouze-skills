@@ -15,6 +15,7 @@ These hold at every step.
 
 - **Matt's setup comes first.** This setup completes it and never stands in for it: when a prerequisite fails, stop with every file as it was.
 - **Idempotent.** Add what is missing, update an instruction no human has edited, and settle an edited instruction with the human. An instruction is a text of the plugin this setup writes to complete a skill; the classification script (step 3) tells, for each one, whether it is untouched, edited, missing, removed by the human or dropped by the plugin, and what to do with it ([ADR 0009](../../docs/adr/0009-mise-en-place-met-a-jour-ses-consignes.md)). A declaration, a choice of the project, already present in a file is the human's, even when it differs from what this setup would write: keep it, and list it under **Kept** in the report. `docs/agents/grids.md` alone follows the default declaration while it is identical to an old one, as [grids-file.md](grids-file.md) says. Compare values, never bytes: formatting, key order and indentation are not changes.
+- **Commands for the human.** Each command you give the human to run, a failed prerequisite's or the report's, goes in a `bash` block of its own, below its line, its values filled in.
 - **Show before writing.** Every change is shown to the human, then written only after its yes (step 4).
 - **Scope.** The working tree ends with the changes step 3 planned and the human confirmed, uncommitted, and nothing more. On GitHub, only the repository settings the human confirmed change. Contexts (`GLOSSARY-MAP.md`, `docs/contexts/`) and their labels are created by the change that needs them, and other skills are the human's to run.
 
@@ -47,7 +48,7 @@ Done when every signal is known.
 
 First run the classification script, which reads the project and the plugin and writes nothing:
 
-```
+```bash
 bash <this skill's directory>/scripts/classify-instructions.sh <repo root> <this skill's directory>/../..
 ```
 

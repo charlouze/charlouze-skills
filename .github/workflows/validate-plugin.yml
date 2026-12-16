@@ -39,3 +39,6 @@ jobs:
             echo "::error::claude plugin validate reported $n untolerated warning(s)"
             exit 1
           fi
+
+      - name: Fail on code fences without a language
+        run: git ls-files -z '*.md' | xargs -0 bash .github/fence-languages.sh

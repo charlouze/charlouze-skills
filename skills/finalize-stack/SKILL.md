@@ -17,7 +17,7 @@ Run `git`, `gh` and the scripts as your instructions say, through the identity w
 
 Read the stack from the PR the human names, else the PR of the current branch:
 
-```
+```bash
 bash <this skill's directory>/../../scripts/stack.sh <PR>
 ```
 
@@ -40,7 +40,7 @@ Done when every layer passes. The **top** is the highest layer.
 
 From the repo, on any branch:
 
-```
+```bash
 bash <this skill's directory>/scripts/finalize-stack.sh <trunk> <bottom branch> … <top branch>
 ```
 
@@ -56,7 +56,7 @@ Done when the script says `pushed`.
 
 ### 4. Check the closing links
 
-```
+```bash
 bash <this skill's directory>/scripts/closing-links.sh <bottom PR> … <top PR>
 ```
 
@@ -81,4 +81,4 @@ Report to the human:
 - each finalized layer: PR, the ticket that `closing-links.sh` gave for it, number of commits, and the script's verdict;
 - the top's new title, the PRs whose body you edited, and whether the change spec closes with the stack or which tickets it waits for;
 - the local branches of the stack still point at their old commits: `git fetch`, then reset or delete them;
-- the merge command, for the human to run, always as a merge commit: `gh stack merge <top PR> --merge` when the stack has two layers or more, `gh pr merge <PR> --merge` for a single PR, which `gh stack` does not know as a stack.
+- the merge command, for the human to run, always as a merge commit, in a `bash` block of its own, its PR number filled in: `gh stack merge <top PR> --merge` when the stack has two layers or more, `gh pr merge <PR> --merge` for a single PR, which `gh stack` does not know as a stack.
