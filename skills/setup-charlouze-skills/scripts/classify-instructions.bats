@@ -1,0 +1,791 @@
+#!/usr/bin/env bats
+# Tests du script de classement des consignes. Chaque test fabrique dans son
+# dossier temporaire un dépôt de plugin, son remote nu, qui tient lieu de
+# GitHub, et un dépôt de projet, isolés de la configuration git du poste. Le
+# plugin installé, sans checkout, est servi par le `gh` simulé, qui lit le
+# remote nu : ni GitHub, ni réseau, ni modèle. Les tests ne vérifient que le
+# JSON et le code de sortie.
+#
+#   bats skills/setup-charlouze-skills/scripts/classify-instructions.bats
+
+bats_require_minimum_version 1.5.0
+
+source "$BATS_TEST_DIRNAME/../../../scripts/fake-gh/helpers.bash"
+
+TEMPLATE=skills/setup-charlouze-skills/claude-md-block.md
+
+setup() {
+  SCRIPT="$BATS_TEST_DIRNAME/classify-instructions.sh"
+  ROOT="$BATS_TEST_TMPDIR"
+
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
+    GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+  export GIT_CONFIG_NOSYSTEM=1
+  export GIT_CONFIG_GLOBAL="$ROOT/gitconfig"
+  git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
+  git config --file "$GIT_CONFIG_GLOBAL" user.name "Test"
+  git config --file "$GIT_CONFIG_GLOBAL" user.email "test@example.invalid"
+  git config --file "$GIT_CONFIG_GLOBAL" core.autocrlf false
+
+  # Le plugin : un checkout cloné de son remote nu, qui tient lieu de GitHub.
+  git init --quiet --bare "$ROOT/remote.git"
+  git clone --quiet "$ROOT/remote.git" "$ROOT/plugin" 2>/dev/null
+  PLUGIN="$ROOT/plugin"
+  mkdir -p "$PLUGIN/.claude-plugin"
+  echo '{"name": "charlouze-skills", "repository": "https://github.com/o/r"}' >"$PLUGIN/.claude-plugin/plugin.json"
+
+  # Le projet, mis en place par Matt.
+  PROJECT="$ROOT/project"
+  git init --quiet "$PROJECT"
+  printf '# Project\n\n## Agent skills\n\nMatt.\n' >"$PROJECT/CLAUDE.md"
+  project_commit "Set up Matt"
+}
+
+# Une version du plugin : le gabarit du bloc CLAUDE.md, le bloc sur l'entrée.
+# Rend son commit.
+plugin_version() { # message
+  mkdir -p "$PLUGIN/$(dirname "$TEMPLATE")"
+  {
+    printf '# The CLAUDE.md block\n\nIntro.\n\n## The block\n\n```markdown\n'
+    cat
+    printf '```\n\n## Planning the change\n\n- Rules.\n'
+  } >"$PLUGIN/$TEMPLATE"
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$1"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+publish() { git -C "$PLUGIN" push --quiet origin main; }
+
+# Le bloc CLAUDE.md du projet, sur l'entrée, après la section de Matt.
+project_block() { # message
+  { printf '# Project\n\n## Agent skills\n\nMatt.\n\n'; cat; } >"$PROJECT/CLAUDE.md"
+  project_commit "$1"
+}
+
+project_commit() { # message
+  git -C "$PROJECT" add -A
+  git -C "$PROJECT" commit --quiet -m "$1"
+}
+
+# Le plugin installé : les fichiers de son commit, sans historique, dans un
+# dossier de cache nommé par son hash court ; GitHub est le remote nu.
+install_plugin() {
+  local dir
+  dir="$ROOT/cache/$(git -C "$PLUGIN" rev-parse --short=12 HEAD)"
+  mkdir -p "$dir"
+  git -C "$PLUGIN" archive HEAD | tar -x -C "$dir"
+  PLUGIN=$dir
+  fake_gh_setup
+  export FAKE_GH_GIT="$ROOT/remote.git"
+}
+
+classify() { run bash "$SCRIPT" "$PROJECT" "$PLUGIN"; }
+
+out() { j -c "$@" <<<"$output"; }
+
+# Un champ d'une entrée, par son nom.
+entry() { # nom filtre
+  out --arg name "$1" "[.entries[] | select(.name == \$name)] | if length == 1 then .[0] | $2 else \"\(length) entries\" end"
+}
+
+V1_BLOCK='## charlouze-skills
+
+Language of produced documents: <language>
+
+Grids: one.
+
+Setup version: <commit>
+
+### Slicing
+
+Slice one.
+
+### Triage
+
+Triage one.
+'
+
+@test "a first install gives every instruction of the plugin as missing, to add, and the pushed head for Setup version" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"'"$v1"'"' "$(out .setupVersion)" "setup version"
+  assert_eq '[["CLAUDE.md","line","Grids","missing","add"],["CLAUDE.md","section","Slicing","missing","add"],["CLAUDE.md","section","Triage","missing","add"]]' \
+    "$(out '[.entries[] | [.file, .kind, .name, .state, .action]]')" "entries"
+  assert_eq '"### Slicing\n\nSlice one."' "$(entry Slicing .texts.plugin)" "plugin text, heading included"
+  assert_eq null "$(entry Slicing .range)" "no range"
+  assert_eq null "$(entry Slicing .after)" "no place in a block that does not exist"
+}
+
+# Le bloc V1, tel qu'une mise en place l'a écrit dans un projet.
+v1_in_project() { # setup-version (vide : sans la ligne)
+  sed -e 's/<language>/French/' -e "s/<commit>/$1/" <<<"$V1_BLOCK" \
+    | if [ -z "$1" ]; then grep -v '^Setup version'; else cat; fi | project_block "Set up charlouze"
+}
+
+V2_BLOCK=${V1_BLOCK/Grids: one./Grids: two.}
+V2_BLOCK=${V2_BLOCK/Slice one./Slice two.}
+
+@test "an instruction untouched since Setup version is stale when the plugin changed it, current otherwise, with the plugin commits that changed it" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  publish
+  v1_in_project "$v1"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Grids","stale","update"],["Slicing","stale","update"],["Triage","current","none"]]' \
+    "$(out '[.entries[] | [.name, .state, .action]]')" "states"
+  assert_eq '"'"$v1"'"' "$(entry Grids .from)" "base"
+  assert_eq '["Grids: one.","Grids: one.","Grids: two."]' "$(entry Grids '[.texts.from, .texts.project, .texts.plugin]')" "texts"
+  assert_eq '[{"sha":"'"$v2"'","subject":"Second"}]' "$(entry Slicing .commits)" "commits"
+  assert_eq '[]' "$(entry Triage .commits)" "no commit for a current instruction"
+  # Le projet : 1 # Project, 3 ## Agent skills, 5 Matt., 7 ## charlouze-skills,
+  # 9 Language, 11 Grids, 13 Setup version, 15 ### Slicing, 19 ### Triage.
+  assert_eq '{"start":11,"end":11}' "$(entry Grids .range)" "line range"
+  assert_eq '{"start":15,"end":17}' "$(entry Slicing .range)" "section range"
+  assert_eq '{"start":19,"end":21}' "$(entry Triage .range)" "last section range"
+  assert_eq '"'"$v2"'"' "$(out .setupVersion)" "setup version"
+}
+
+@test "without Setup version, an instruction is untouched when it equals the newest version of the plugin that carries the same text" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  publish
+  v1_in_project ""
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Grids","stale","'"$v1"'"],["Slicing","stale","'"$v1"'"],["Triage","current","'"$v2"'"]]' \
+    "$(out '[.entries[] | [.name, .state, .from]]')" "states and bases"
+}
+
+@test "an instruction older than Setup version is stale from its own version" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  v3=$(plugin_version "Third" <<<"${V2_BLOCK/Triage one./Triage three.}")
+  publish
+  # Mis en place à v2, sauf Grids restée à v1.
+  sed -e 's/<language>/French/' -e "s/<commit>/$v2/" -e 's/Grids: two./Grids: one./' <<<"$V2_BLOCK" | project_block "Set up"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["stale","'"$v1"'"]' "$(entry Grids '[.state, .from]')" "grids"
+  assert_eq '["'"$v2"'"]' "$(entry Grids '[.commits[].sha]')" "grids commits"
+  assert_eq '["current","'"$v2"'"]' "$(entry Slicing '[.state, .from]')" "slicing"
+  assert_eq '["stale","'"$v2"'",["'"$v3"'"]]' "$(entry Triage '[.state, .from, [.commits[].sha]]')" "triage"
+}
+
+@test "an edited instruction is kept when the plugin has not changed it since Setup version, asked when it has, each with the project commits that edited it" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  plugin_version "Second" <<<"$V2_BLOCK" >/dev/null
+  publish
+  v1_in_project "$v1"
+  sed -i -e 's/Grids: one./Grids: mine./' -e 's/Triage one./Triage mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit grids and triage"
+  edit=$(git -C "$PROJECT" rev-parse HEAD)
+  sed -i -e 's/Triage mine./Triage really mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit triage again"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","ask","'"$v1"'","Grids: one.","Grids: mine.","Grids: two."]' \
+    "$(entry Grids '[.state, .action, .from, .texts.from, .texts.project, .texts.plugin]')" "grids"
+  assert_eq '[{"sha":"'"$edit"'","subject":"Edit grids and triage"}]' "$(entry Grids .projectCommits)" "grids edit"
+  assert_eq '["edited","keep","'"$v1"'"]' "$(entry Triage '[.state, .action, .from]')" "triage"
+  assert_eq '["Edit grids and triage","Edit triage again"]' "$(entry Triage '[.projectCommits[].subject]')" "triage edits, oldest first"
+  assert_eq '[]' "$(entry Slicing .projectCommits)" "the setup commit is no edit"
+}
+
+@test "an edit kept by the human is not asked again once Setup version has moved, until the plugin changes it again" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  publish
+  v1_in_project "$v1"
+  sed -i -e 's/Grids: one./Grids: mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit grids"
+  # La relance : Slicing mis à jour, Grids gardée, Setup version passée à v2.
+  sed -i -e 's/Slice one./Slice two./' -e "s/$v1/$v2/" "$PROJECT/CLAUDE.md"
+  project_commit "Rerun the setup"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited","keep","'"$v2"'",["Edit grids"]]' "$(entry Grids '[.state, .action, .from, [.projectCommits[].subject]]')" "kept"
+
+  v3=$(plugin_version "Third" <<<"${V2_BLOCK/Grids: two./Grids: three.}")
+  publish
+  classify
+  assert_eq '["edited-stale","ask","'"$v2"'",["'"$v3"'"]]' "$(entry Grids '[.state, .action, .from, [.commits[].sha]]')" "asked again"
+}
+
+# Un bloc dont la section a trois paragraphes, pour les fusions.
+LONG_BLOCK='## charlouze-skills
+
+Language of produced documents: <language>
+
+Setup version: <commit>
+
+### Slicing
+
+Slice one.
+
+Middle.
+
+End one.
+'
+
+@test "an edit made at install, in the commit of the instruction, starts from the closest version, and merges without conflict" {
+  v1=$(plugin_version "First" <<<"$LONG_BLOCK")
+  v2=$(plugin_version "Second" <<<"${LONG_BLOCK/End one./End two.}")
+  publish
+  sed -e 's/<language>/French/' -e '/^Setup version/d' -e 's/Slice one./Slice mine./' <<<"$LONG_BLOCK" | project_block "Set up and edit"
+  set_up=$(git -C "$PROJECT" rev-parse HEAD)
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","ask","'"$v1"'",["'"$v2"'"],["'"$set_up"'"]]' \
+    "$(entry Slicing '[.state, .action, .from, [.commits[].sha], [.projectCommits[].sha]]')" "slicing"
+  assert_eq '{"text":"### Slicing\n\nSlice mine.\n\nMiddle.\n\nEnd two.","conflicts":0}' "$(entry Slicing .merge)" "merge"
+}
+
+@test "an edit made after install, without Setup version, starts from the version the project first committed, and a conflicting merge is given as git merge-file marks it" {
+  v1=$(plugin_version "First" <<<"$LONG_BLOCK")
+  publish
+  sed -e 's/<language>/French/' -e '/^Setup version/d' <<<"$LONG_BLOCK" | project_block "Set up"
+  # La retouche ressemble plus à v2 qu'à v1.
+  sed -i -e 's/Slice one./Slice mine./' -e 's/End one./End two./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit slicing"
+  v2=$(plugin_version "Second" <<<"$(sed -e 's/Slice one./Slice two./' -e 's/End one./End two./' <<<"$LONG_BLOCK")")
+  publish
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","'"$v1"'",["Edit slicing"]]' "$(entry Slicing '[.state, .from, [.projectCommits[].subject]]')" "slicing"
+  assert_eq '{"text":"### Slicing\n\n<<<<<<< project\nSlice mine.\n=======\nSlice two.\n>>>>>>> plugin\n\nMiddle.\n\nEnd two.","conflicts":1}' \
+    "$(entry Slicing .merge)" "merge"
+}
+
+@test "an instruction removed by a project commit is removed, asked, with that commit; one never set is missing" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Add run" <<<"${V1_BLOCK/Grids: one./Grids: one.
+
+Run: new.}")
+  publish
+  v1_in_project "$v1"
+  sed -i -e '/^### Triage/,$d' "$PROJECT/CLAUDE.md"
+  project_commit "Drop triage"
+  drop=$(git -C "$PROJECT" rev-parse HEAD)
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["removed","ask",[{"sha":"'"$drop"'","subject":"Drop triage"}]]' "$(entry Triage '[.state, .action, .projectCommits]')" "triage"
+  assert_eq '["missing","add",[]]' "$(entry Run '[.state, .action, .projectCommits]')" "run"
+  assert_eq null "$(entry Triage .merge)" "no merge for a removed instruction"
+
+  # La relance : Run ajoutée, Triage laissée absente, Setup version passée à v2.
+  sed -i -e 's/^Grids: one./Grids: one.\n\nRun: new./' -e "s/$v1/$v2/" "$PROJECT/CLAUDE.md"
+  project_commit "Rerun the setup"
+  classify
+  assert_eq '["removed","keep"]' "$(entry Triage '[.state, .action]')" "a removal kept is not asked again"
+
+  v3=$(plugin_version "Change triage" <<<"$(sed -e 's/^Grids: one./Grids: one.\n\nRun: new./' -e 's/Triage one./Triage three./' <<<"$V1_BLOCK")")
+  publish
+  classify
+  assert_eq '["removed","ask",["'"$v3"'"]]' "$(entry Triage '[.state, .action, [.commits[].sha]]')" "asked again once the plugin changes it"
+}
+
+@test "a project whose instructions file was once deleted reads its history past the deletion" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  git -C "$PROJECT" rm --quiet CLAUDE.md
+  project_commit "Delete CLAUDE.md"
+  git -C "$PROJECT" checkout --quiet HEAD~1 -- CLAUDE.md
+  sed -i -e 's/Grids: one./Grids: mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Bring CLAUDE.md back, edited"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited","keep",["Delete CLAUDE.md","Bring CLAUDE.md back, edited"]]' "$(entry Grids '[.state, .action, [.projectCommits[].subject]]')" "grids"
+}
+
+@test "a removal is found across a rename of the instructions file" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  sed -i -e '/^### Triage/,$d' "$PROJECT/CLAUDE.md"
+  project_commit "Drop triage"
+  git -C "$PROJECT" mv CLAUDE.md AGENTS.md
+  project_commit "Move to AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["AGENTS.md","removed",["Drop triage"]]' "$(entry Triage '[.file, .state, [.projectCommits[].subject]]')" "triage"
+}
+
+@test "an edit of a version copied by hand, without Setup version, starts from the last version the project held before the edit" {
+  v1=$(plugin_version "First" <<<"$LONG_BLOCK")
+  v2=$(plugin_version "Second" <<<"${LONG_BLOCK/End one./End two.}")
+  publish
+  sed -e 's/<language>/French/' -e '/^Setup version/d' <<<"$LONG_BLOCK" | project_block "Set up"
+  sed -i -e 's/End one./End two./' "$PROJECT/CLAUDE.md"
+  project_commit "Copy the plugin's slicing"
+  sed -i -e 's/Slice one./Slice mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit slicing"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited","keep","'"$v2"'",["Edit slicing"]]' "$(entry Slicing '[.state, .action, .from, [.projectCommits[].subject]]')" "slicing"
+}
+
+@test "an instruction the plugin dropped is obsolete when untouched, edited-obsolete when edited; a section the plugin never carried has no entry" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Drop triage and grids" <<<"$(sed -e '/^Grids/d' -e '/^### Triage/,$d' <<<"$V1_BLOCK")")
+  publish
+  { sed -e 's/<language>/French/' -e "s/<commit>/$v1/" -e 's/Triage one./Triage mine./' <<<"$V1_BLOCK"
+    printf '\n### Mine\n\nMy own section.\n'; } | project_block "Set up, edit and add"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Slicing","current","none"],["Grids","obsolete","remove"],["Triage","edited-obsolete","ask"]]' \
+    "$(out '[.entries[] | [.name, .state, .action]]')" "entries"
+  assert_eq '["'"$v2"'"]' "$(entry Grids '[.commits[].sha]')" "the commit that dropped it"
+  assert_eq null "$(entry Grids .texts.plugin)" "no plugin text"
+
+  # La relance : Grids retirée, Triage gardée, Setup version passée à v2.
+  sed -i -e '/^Grids/,+1d' -e "s/$v1/$v2/" "$PROJECT/CLAUDE.md"
+  project_commit "Rerun the setup"
+  classify
+  assert_eq '["edited-obsolete","keep"]' "$(entry Triage '[.state, .action]')" "a dropped edit kept is not asked again"
+}
+
+@test "a missing instruction gives the line after which it goes, in the order of the block, before Setup version" {
+  plugin_version "First" <<<"$V1_BLOCK" >/dev/null
+  v2=$(plugin_version "Add" <<<"$(sed -e 's/^Grids: one./Grids: one.\n\nRun: new./' -e 's/^### Triage/### Middle\n\nMiddle.\n\n### Triage/' <<<"$V1_BLOCK")")
+  publish
+  v1_in_project "$(git -C "$PLUGIN" rev-parse HEAD~1)"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Grids","current"],["Run","missing"],["Slicing","current"],["Middle","missing"],["Triage","current"]]' \
+    "$(out '[.entries[] | [.name, .state]]')" "entries in the order of the block"
+  # Run va après Grids (11), avant Setup version ; Middle après Slicing (15-17).
+  assert_eq '[11,17]' "$(out '[.entries[] | select(.state == "missing") | .after]')" "after"
+  assert_eq '["add",["'"$v2"'"]]' "$(entry Middle '[.action, [.commits[].sha]]')" "middle"
+}
+
+@test "line endings, trailing spaces and blank lines around an instruction are no edit" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  sed -e 's/<language>/French/' -e "s/<commit>/$v1/" -e 's/$/  \r/' -e 's/^### Triage/\r\n\r\n### Triage/' <<<"$V1_BLOCK" \
+    | project_block "Set up with CRLF"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","current","current"]' "$(out '[.entries[].state]')" "states"
+}
+
+@test "an unpushed head of a plugin checkout gives no commit for Setup version" {
+  plugin_version "First" <<<"$V1_BLOCK" >/dev/null
+  publish
+  plugin_version "Local" <<<"$V2_BLOCK" >/dev/null
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq null "$(out .setupVersion)" "setup version"
+}
+
+@test "the installed plugin, without a checkout, reads its history from GitHub through gh, following a renamed template" {
+  # Le gabarit vivait ailleurs à v1.
+  real=$TEMPLATE
+  TEMPLATE=skills/old-setup/claude-md-block.md
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  mkdir -p "$PLUGIN/$(dirname "$real")"
+  git -C "$PLUGIN" mv "$TEMPLATE" "$real"
+  git -C "$PLUGIN" commit --quiet -m "Move the template"
+  moved=$(git -C "$PLUGIN" rev-parse HEAD)
+  TEMPLATE=$real
+  v3=$(plugin_version "Third" <<<"$V2_BLOCK")
+  publish
+  # Sans Slicing, retirée : ses commits remontent à v1, sous l'ancien chemin.
+  sed -e 's/<language>/French/' -e '/^Setup version/d' -e '/^### Slicing/,/^Slice one./d' <<<"$V1_BLOCK" | project_block "Set up"
+
+  for origin in checkout installed; do
+    if [ "$origin" = installed ]; then
+      install_plugin
+      export FAKE_GH_PAGE_SIZE=1
+    fi
+    classify
+    assert_eq 0 "$status" "status from the $origin"
+    # La version de départ est la plus récente identique : le renommage pour
+    # Grids, v3 pour Triage.
+    assert_eq '[["Grids","stale","'"$moved"'"],["Slicing","missing",null],["Triage","current","'"$v3"'"]]' \
+      "$(out '[.entries[] | [.name, .state, .from]]')" "states and bases from the $origin"
+    assert_eq '["'"$v1"'","'"$v3"'"]' "$(entry Slicing '[.commits[].sha]')" "commits under both paths from the $origin"
+    assert_eq '["'"$v3"'"]' "$(entry Grids '[.commits[].sha]')" "commits from the $origin"
+    assert_eq '"'"$v3"'"' "$(out .setupVersion)" "setup version from the $origin"
+  done
+}
+
+@test "the installed plugin with Setup version reads the history from it" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  publish
+  v1_in_project "$v1"
+  install_plugin
+
+  # Appelé comme la skill l'appelle, depuis son dossier.
+  run bash "$SCRIPT" "$PROJECT" "$PLUGIN/skills/setup-charlouze-skills/../.."
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Grids","stale","'"$v1"'"],["Slicing","stale","'"$v1"'"],["Triage","current","'"$v1"'"]]' \
+    "$(out '[.entries[] | [.name, .state, .from]]')" "states and bases"
+  assert_eq '"'"$v2"'"' "$(out .setupVersion)" "setup version"
+}
+
+# Une version de la déclaration des grilles par défaut, à son chemin.
+grids_version() { # message texte [chemin]
+  local path=${3:-skills/grid-review/default-grids.md}
+  mkdir -p "$PLUGIN/$(dirname "$path")"
+  printf '# Grids\n\n%s\n' "$2" >"$PLUGIN/$path"
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$1"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+# Le grids.md du plugin d'abord sous son ancien chemin, puis déplacé, puis changé ;
+# le projet mis en place à v1, avec le texte donné pour son grids.md.
+grids_world() { # texte du grids.md du projet
+  plugin_version "First" <<<"$V1_BLOCK" >/dev/null
+  v1=$(grids_version "Grids one" "- one" docs/agents/grids.md)
+  mkdir -p "$PLUGIN/skills/grid-review"
+  git -C "$PLUGIN" mv docs/agents/grids.md skills/grid-review/default-grids.md
+  git -C "$PLUGIN" commit --quiet -m "Move the default grids"
+  v3=$(grids_version "Grids two" "- two")
+  publish
+  mkdir -p "$PROJECT/docs/agents"
+  printf '# Grids\n\n%s\n' "$1" >"$PROJECT/docs/agents/grids.md"
+  v1_in_project "$v1"
+}
+
+grids_file_entry() { out "[.entries[] | select(.file == \"docs/agents/grids.md\")] | if length == 1 then .[0] | $1 else \"\(length) entries\" end"; }
+
+@test "a grids.md identical to an old default is stale and follows the default, through its old path" {
+  grids_world "- one"
+
+  for origin in checkout installed; do
+    [ "$origin" = checkout ] || install_plugin
+    classify
+    assert_eq 0 "$status" "status from the $origin"
+    assert_eq '["declaration","stale","update","'"$v1"'"]' "$(grids_file_entry '[.kind, .state, .action, .from]')" "entry from the $origin"
+    assert_eq '["# Grids\n\n- one","# Grids\n\n- two"]' "$(grids_file_entry '[.texts.project, .texts.plugin]')" "texts from the $origin"
+    assert_eq '[{"sha":"'"$v3"'","subject":"Grids two"}]' "$(grids_file_entry .commits)" "commits from the $origin"
+    assert_eq '{"start":1,"end":3}' "$(grids_file_entry .range)" "the whole file from the $origin"
+  done
+}
+
+@test "an adapted grids.md is kept, edited-stale, with the plugin commits that changed the default" {
+  grids_world "- mine"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","keep","'"$v1"'","# Grids\n\n- one"]' "$(grids_file_entry '[.state, .action, .from, .texts.from]')" "entry"
+  assert_eq '["'"$v3"'"]' "$(grids_file_entry '[.commits[].sha]')" "commits"
+}
+
+@test "an unreadable history stops with its own code and nothing on the output when the project has instructions" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  install_plugin
+  export FAKE_GH_FAIL=repos/
+
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  assert_eq 3 "$status" "status"
+  assert_eq "" "$output" "output"
+}
+
+@test "a first install needs no history: an unreadable one gives every instruction to add, and no Setup version" {
+  plugin_version "First" <<<"$V1_BLOCK" >/dev/null
+  publish
+  install_plugin
+  export FAKE_GH_FAIL=repos/
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq null "$(out .setupVersion)" "setup version"
+  assert_eq '["add","add","add"]' "$(out '[.entries[].action]')" "actions"
+}
+
+@test "a wrong call is a usage error" {
+  run bash "$SCRIPT" "$PROJECT"
+  assert_eq 2 "$status" "one argument"
+  run bash "$SCRIPT" "$PROJECT" "$ROOT/nowhere"
+  assert_eq 2 "$status" "no plugin dir"
+}
+
+@test "a template out of the format the script reads stops with its file named, and nothing on the output" {
+  plugin_version "First" <<<"$V1_BLOCK" >/dev/null
+  sed -i 's/^## The block$/## Block/' "$PLUGIN/$TEMPLATE"
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  [ "$status" -ne 0 ] && [ "$status" -ne 3 ] || { echo "status $status"; false; }
+  assert_eq "" "$output" "output"
+  [[ "$stderr" == *'claude-md-block.md: no "## The block" heading'* ]] || { echo "stderr: $stderr"; false; }
+
+  printf '# The CLAUDE.md block\n\n## The block\n\n```markdown\n## charlouze-skills\n' >"$PLUGIN/$TEMPLATE"
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  [[ "$stderr" == *"claude-md-block.md: unclosed code fence at line 5"* ]] || { echo "stderr: $stderr"; false; }
+}
+
+# --- Les sections taguées des fichiers de Matt ---------------------------------
+
+MATT=skills/setup-charlouze-skills/matt-files.md
+
+# Une section taguée, son corps en une ligne.
+tagged() { printf '## %s\n\n<!-- charlouze-skills -->\n\n%s\n' "$1" "$2"; }
+
+# Une version de la consigne des fichiers de Matt : sa table, puis une section
+# par consigne. Chaque argument est "fichier|titre|corps". Rend son commit.
+matt_version() { # message (fichier|titre|corps)...
+  local msg=$1 spec file name body
+  shift
+  mkdir -p "$PLUGIN/$(dirname "$MATT")"
+  {
+    printf "# Matt's files\n\n## Planning the change\n\n| File | Change | Done when |\n|---|---|---|\n"
+    for spec in "$@"; do
+      IFS='|' read -r file name body <<<"$spec"
+      printf '| `%s` | Append [%s](#x) at the end of the file | tagged |\n' "$file" "$name"
+    done
+    printf '| The instructions file | Replace the line with [Domain docs line](#domain-docs-line) | done |\n'
+    for spec in "$@"; do
+      IFS='|' read -r file name body <<<"$spec"
+      printf '\n## %s\n\n````markdown\n' "$name"
+      tagged "$name" "$body"
+      printf '````\n'
+    done
+    printf '\n## Domain docs line\n\n```markdown\nMulti-context.\n```\n'
+  } >"$PLUGIN/$MATT"
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$msg"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+# Un fichier de Matt dans le projet : son texte, puis les sections sur l'entrée.
+matt_in_project() { # fichier
+  mkdir -p "$PROJECT/docs/agents"
+  { printf "# Matt's %s\n\n## File structure\n\nMatt's layout.\n\n" "$1"; cat; } >"$PROJECT/$1"
+}
+
+DOMAIN=docs/agents/domain.md
+TRIAGE=docs/agents/triage-labels.md
+
+@test "a tagged section is current, stale, edited, edited-stale or missing, never removed, and a tagged section the plugin never carried has no entry" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." "$DOMAIN|Context map|Map one." \
+    "$TRIAGE|Drift|Drift one." "$TRIAGE|Labels|Labels one.")
+  v2=$(matt_version "Matt two" "$DOMAIN|Glossary format|Glossary two." "$DOMAIN|Context map|Map one." \
+    "$TRIAGE|Drift|Drift one." "$TRIAGE|Labels|Labels two.")
+  publish
+  v1_in_project "$v1"
+  { tagged "Glossary format" "Glossary one."; echo; tagged "Mine" "My own."; } | matt_in_project "$DOMAIN"
+  { tagged "Drift" "Drift mine."; echo; tagged "Labels" "Labels mine."; } | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["docs/agents/domain.md","tagged","Glossary format","stale","update"],["docs/agents/domain.md","tagged","Context map","missing","add"],["docs/agents/triage-labels.md","tagged","Drift","edited","keep"],["docs/agents/triage-labels.md","tagged","Labels","edited-stale","ask"]]' \
+    "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.file, .kind, .name, .state, .action]]')" "entries"
+  assert_eq '["'"$v1"'","## Glossary format\n\n<!-- charlouze-skills -->\n\nGlossary two.",["'"$v2"'"]]' \
+    "$(entry "Glossary format" '[.from, .texts.plugin, [.commits[].sha]]')" "glossary"
+  # domain.md : 1 # Matt's, 3 ## File structure, 5 Matt's layout., 7 ## Glossary format, 11 Glossary one., 13 ## Mine, 17 My own.
+  assert_eq '{"start":7,"end":11}' "$(entry "Glossary format" .range)" "range"
+  assert_eq 11 "$(entry "Context map" .after)" "after the section before it in the plugin"
+}
+
+@test "a table row of Matt's files linking a section it lacks stops with its file named, and nothing on the output" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." >/dev/null
+  sed -i 's/^## Glossary format$/## Glossary/' "$PLUGIN/$MATT"
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  [ "$status" -ne 0 ] && [ "$status" -ne 3 ] || { echo "status $status"; false; }
+  assert_eq "" "$output" "output"
+  [[ "$stderr" == *'matt-files.md: no "## Glossary format" section for its table row'* ]] || { echo "stderr: $stderr"; false; }
+}
+
+@test "a tagged section the plugin dropped is obsolete when untouched, edited-obsolete when edited" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." "$DOMAIN|Context map|Map one." "$TRIAGE|Drift|Drift one.")
+  v2=$(matt_version "Drop the map and the drift" "$DOMAIN|Glossary format|Glossary one.")
+  publish
+  v1_in_project "$v1"
+  { tagged "Glossary format" "Glossary one."; echo; tagged "Context map" "Map one."; } | matt_in_project "$DOMAIN"
+  tagged "Drift" "Drift mine." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Glossary format","current","none"],["Context map","obsolete","remove"],["Drift","edited-obsolete","ask"]]' \
+    "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.name, .state, .action]]')" "entries"
+  assert_eq '["'"$v2"'"]' "$(entry "Context map" '[.commits[].sha]')" "the commit that dropped it"
+}
+
+@test "after a rerun of Matt's setup, which drops the tagged sections, every tagged section is missing, never removed, to add at the end of its file" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." "$DOMAIN|Context map|Map one." "$TRIAGE|Drift|Drift one.")
+  publish
+  v1_in_project "$v1"
+  { tagged "Glossary format" "Glossary one."; echo; tagged "Context map" "Map one."; } | matt_in_project "$DOMAIN"
+  tagged "Drift" "Drift mine." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+  # Un titre ## dans un bloc de code n'ouvre pas de section.
+  printf '## Example\n\n```md\n## Drift\n\n<!-- charlouze-skills -->\n```\n' | matt_in_project "$DOMAIN"
+  : | matt_in_project "$TRIAGE"
+  project_commit "Rerun Matt's setup"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # domain.md : 7 ## Example, 9-13 le bloc de code ; triage-labels.md : 5 Matt's layout.
+  assert_eq '[["docs/agents/domain.md","Glossary format","missing","add",13],["docs/agents/domain.md","Context map","missing","add",13],["docs/agents/triage-labels.md","Drift","missing","add",5]]' \
+    "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.file, .name, .state, .action, .after]]')" "entries"
+}
+
+# --- Les fichiers de consignes entiers -----------------------------------------
+
+CHANGE_SPEC_FILE=docs/agents/change-spec.md
+GIT_HISTORY_FILE=docs/agents/git-history.md
+
+# Une version des fichiers entiers du plugin, chaque argument "fichier|texte",
+# un texte vide supprimant le fichier. Rend son commit.
+files_version() { # message (fichier|texte)...
+  local msg=$1 spec name text
+  shift
+  for spec in "$@"; do
+    IFS='|' read -r name text <<<"$spec"
+    if [ -z "$text" ]; then
+      git -C "$PLUGIN" rm --quiet "skills/setup-charlouze-skills/$name"
+    else
+      mkdir -p "$PLUGIN/skills/setup-charlouze-skills"
+      printf '# %s\n\n%s\n' "$name" "$text" >"$PLUGIN/skills/setup-charlouze-skills/$name"
+    fi
+  done
+  git -C "$PLUGIN" add -A
+  git -C "$PLUGIN" commit --quiet -m "$msg"
+  git -C "$PLUGIN" rev-parse HEAD
+}
+
+file_in_project() { # fichier texte
+  mkdir -p "$PROJECT/docs/agents"
+  printf '# %s\n\n%s\n' "$(basename "$1")" "$2" >"$PROJECT/$1"
+}
+
+# Un champ de l'entrée d'un fichier entier.
+file_entry() { # fichier filtre
+  out --arg file "$1" "[.entries[] | select(.file == \$file)] | if length == 1 then .[0] | $2 else \"\(length) entries\" end"
+}
+
+@test "a whole file identical to an old version of the plugin is stale, from that version; one equal to the plugin is current" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  v2=$(files_version "Spec two" "change-spec.md|Spec two.")
+  publish
+  v1_in_project ""
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  file_in_project "$GIT_HISTORY_FILE" "History one."
+  project_commit "Set up the files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["docs/agents/change-spec.md","file",null,"stale","update"],["docs/agents/git-history.md","file",null,"current","none"]]' \
+    "$(out '[.entries[] | select(.kind == "file") | [.file, .kind, .name, .state, .action]]')" "entries"
+  assert_eq '["'"$v1"'","# change-spec.md\n\nSpec two.",["'"$v2"'"],{"start":1,"end":3},null]' \
+    "$(file_entry "$CHANGE_SPEC_FILE" '[.from, .texts.plugin, [.commits[].sha], .range, .after]')" "change spec"
+}
+
+@test "a whole file is edited when the plugin has not changed it since Setup version, edited-stale when it has" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  files_version "Spec two" "change-spec.md|Spec two." >/dev/null
+  publish
+  v1_in_project "$v1"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec mine."
+  file_in_project "$GIT_HISTORY_FILE" "History mine."
+  project_commit "Set up and edit the files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-stale","ask","'"$v1"'","# change-spec.md\n\nSpec one."]' \
+    "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .from, .texts.from]')" "change spec"
+  assert_eq '["edited","keep","'"$v1"'"]' "$(file_entry "$GIT_HISTORY_FILE" '[.state, .action, .from]')" "git history"
+}
+
+@test "a whole file absent from the project is missing, with no place in it; one the plugin dropped is obsolete, or edited-obsolete when edited" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  v2=$(files_version "Drop the change spec" "change-spec.md|")
+  publish
+  v1_in_project "$v1"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  project_commit "Set up the change spec only"
+
+  # Le fichier supprimé ne se lit pas au commit qui le supprime, d'aucune source.
+  for origin in checkout installed; do
+    [ "$origin" = checkout ] || install_plugin
+    classify
+    assert_eq 0 "$status" "status from the $origin"
+    assert_eq '["obsolete","remove",null,["'"$v2"'"]]' \
+      "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .texts.plugin, [.commits[].sha]]')" "change spec from the $origin"
+    assert_eq '["missing","add",null,null]' "$(file_entry "$GIT_HISTORY_FILE" '[.state, .action, .range, .after]')" "git history from the $origin"
+  done
+
+  file_in_project "$CHANGE_SPEC_FILE" "Spec mine."
+  project_commit "Edit the change spec"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"edited-obsolete"' "$(file_entry "$CHANGE_SPEC_FILE" .state)" "edited change spec"
+}
+
+@test "a project with instructions but no CLAUDE.md block still needs the history; Matt's files without tagged sections do not" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." >/dev/null
+  files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one." >/dev/null
+  files_version "Spec two" "change-spec.md|Spec two." >/dev/null
+  publish
+  : | matt_in_project "$DOMAIN"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  project_commit "Keep the change spec only"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"stale"' "$(file_entry "$CHANGE_SPEC_FILE" .state)" "an old change spec, without the block"
+
+  install_plugin
+  export FAKE_GH_FAIL=repos/
+  run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
+  assert_eq 3 "$status" "status with an unreadable history"
+  assert_eq "" "$output" "output"
+
+  rm "$PROJECT/$CHANGE_SPEC_FILE"
+  classify
+  assert_eq 0 "$status" "status of Matt's files alone, with an unreadable history"
+}
+
+@test "a whole file deleted by a project commit is removed, asked, with that commit" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one.")
+  publish
+  v1_in_project "$v1"
+  file_in_project "$CHANGE_SPEC_FILE" "Spec one."
+  file_in_project "$GIT_HISTORY_FILE" "History one."
+  project_commit "Set up the files"
+  git -C "$PROJECT" rm --quiet "$CHANGE_SPEC_FILE"
+  project_commit "Drop the change spec"
+  drop=$(git -C "$PROJECT" rev-parse HEAD)
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["removed","ask",[{"sha":"'"$drop"'","subject":"Drop the change spec"}],null]' \
+    "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .projectCommits, .range]')" "change spec"
+  assert_eq '"current"' "$(file_entry "$GIT_HISTORY_FILE" .state)" "git history"
+}

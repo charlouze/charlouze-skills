@@ -1,8 +1,10 @@
 # Les aides communes des tests qui préparent un monde JSON pour le `gh` simulé :
 # `scripts/stack.bats`, `scripts/threads.bats`,
 # `skills/rework-stack/scripts/rework-stack.bats`,
-# `skills/guided-review/scripts/guided-review.bats` et
-# `skills/finalize-stack/scripts/closing-links.bats`, qui les chargent par `source`.
+# `skills/guided-review/scripts/guided-review.bats`,
+# `skills/finalize-stack/scripts/closing-links.bats` et
+# `skills/setup-charlouze-skills/scripts/classify-instructions.bats`, qui les
+# chargent par `source`.
 
 # Place le `gh` simulé en tête du PATH, avec un monde vide, rien de posté et
 # aucun jeton vu.
@@ -20,7 +22,7 @@ fake_gh_setup() {
     return 1
   fi
   export FAKE_GH_TOKENS="$BATS_TEST_TMPDIR/tokens"
-  unset FAKE_GH_USER FAKE_GH_USER_TYPE FAKE_GH_PAGE_SIZE FAKE_GH_FAIL FAKE_GH_FAIL_CODE
+  unset FAKE_GH_USER FAKE_GH_USER_TYPE FAKE_GH_PAGE_SIZE FAKE_GH_FAIL FAKE_GH_FAIL_CODE FAKE_GH_GIT
   echo '{"prs": []}' >"$FAKE_GH_WORLD"
   : >"$FAKE_GH_LOG"
   : >"$FAKE_GH_TOKENS"

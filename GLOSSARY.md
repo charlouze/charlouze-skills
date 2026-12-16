@@ -156,6 +156,18 @@ _Avoid_ : migration, rétro-spec
 La passe qui prépare un dépôt pour le plugin : ses consignes, ses déclarations et ses réglages. Elle ne crée aucun contexte.
 _Avoid_ : onboarding, installation
 
+**Consigne** (*Instruction*) :
+Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne ou une section du bloc de `CLAUDE.md`, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
+_Avoid_ : bloc (seul, réservé à l'écart ; le bloc `CLAUDE.md` est la partie du plugin dans ce fichier, qui porte des consignes et une déclaration), section (seul)
+
+**Retouche** (*Edit*) :
+Un changement qu'un humain a fait à une consigne dans son projet. Une consigne retouchée ne suit plus le plugin sans son accord.
+_Avoid_ : modification, personnalisation
+
+**Déclaration** (*Declaration*) :
+Un choix du projet que le plugin lit : la langue des documents, les grilles, les zones réservées, les modèles des subagents.
+_Avoid_ : réglage (réservé aux réglages de Claude Code et de GitHub)
+
 **Flag** (*Feature flag*) :
 Un interrupteur qui garde hors de portée des utilisateurs un comportement livré mais incomplet, jusqu'à son ticket de levée. Un changement dont chaque ticket tient seul n'en a pas.
 _Avoid_ : toggle, bascule
