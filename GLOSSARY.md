@@ -120,8 +120,16 @@ _Avoid_ : avis (celui de l'agent), décision
 Le verdict qui reporte un élément, que l'agent reposera.
 _Avoid_ : ignoré, sauté
 
+**Reportée** (*Postponed*) :
+Le verdict d'une vérification manuelle à refaire à la revue guidée suivante. Sa case reste non cochée, et elle n'empêche pas la soumission.
+_Avoid_ : en suspens (reposé dans la même revue), sautée
+
+**Sans objet** (*Moot*) :
+Le verdict d'une vérification manuelle dont une couche du dessus a remplacé le comportement : sa case se coche sans qu'elle soit faite, et la review de sa couche dit pourquoi.
+_Avoid_ : obsolète, caduque
+
 **Revue guidée** (*Guided review*) :
-La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une pile, et dont l'agent poste les verdicts sous le nom de l'humain, une review par couche.
+La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une pile, en une phase de lecture puis une phase de vérification, et dont l'agent poste les verdicts sous le nom de l'humain, une review par couche.
 _Avoid_ : walkthrough, débrief
 
 **Élément** (*Review item*) :
@@ -139,6 +147,22 @@ _Avoid_ : recommandation
 **Élément trivial** (*Trivial item*) :
 Un élément que l'agent propose d'accepter parce qu'il n'y reste rien à trancher, présenté en une ligne avec la raison, et que l'humain accepte en ne le rouvrant pas.
 _Avoid_ : élément mineur, évident
+
+**Phase de lecture** (*Reading phase*) :
+La première phase d'une revue guidée : les éléments que l'humain juge sur le diff, les triviaux d'abord, puis les points d'attention et les fils de l'humain auxquels une reprise a répondu.
+_Avoid_ : phase de revue
+
+**Phase de vérification** (*Checking phase*) :
+La seconde phase d'une revue guidée, ouverte quand chaque élément de la phase de lecture a un verdict : les vérifications manuelles, que l'humain fait dans les environnements de test que l'agent a préparés.
+_Avoid_ : phase de test
+
+**Plan de test** (*Test plan*) :
+Ce qui ouvre la phase de vérification : les environnements de test que l'agent préparera, et l'ordre des vérifications manuelles dans chacun. L'agent ne prépare rien avant que l'humain l'accepte.
+_Avoid_ : plan de vérification
+
+**Environnement de test** (*Test environment*) :
+Ce que l'agent prépare et lance, au haut des couches revues, pour qu'y soient faites une ou plusieurs vérifications manuelles.
+_Avoid_ : banc de test, env
 
 **Soumission** (*Submission*) :
 Les reviews que la revue guidée poste sur une pile, une par couche, montrées ensemble à l'humain avant qu'il ne les fasse poster.
