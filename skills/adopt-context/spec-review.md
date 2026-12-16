@@ -19,7 +19,7 @@ Done when every section and every glossary entry is read, and each failure has i
 
 One line per remark, nothing else, in the project's documents language:
 
-```
+```text
 <file> › <section> | <the sentence, or its start> | <the rule it breaks> | <fix> or "ask the human: <why>"
 ```
 

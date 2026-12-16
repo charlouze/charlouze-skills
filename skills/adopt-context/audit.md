@@ -32,7 +32,7 @@ Done when every rule, every lead and every term has its line, and every part of 
 
 Only this, in the project's documents language for the texts:
 
-```
+```text
 Rules
 - <rule, in a few words> | held | done otherwise | absent | doubtful | <file:line> | <what the code does, one line>
 Leads

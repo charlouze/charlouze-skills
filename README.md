@@ -48,11 +48,17 @@ Forme arrondie : une étape de l'humain ; rectangle : une commande que l'humain 
 - **`/guided-review`**, lancée par l'humain dans une nouvelle session, à la sortie d'un enchaînement ou d'une reprise : la revue guidée se fait en deux phases, au format strict ([ADR 0007](docs/adr/0007-revue-guidee-format-strict.md)). La phase de lecture lui présente les points d'attention et les fils de toute la pile, les triviaux en une ligne chacun, qu'il peut rouvrir, les autres avec l'avis de l'agent et un verdict proposé, et il rend ses verdicts dans l'ordre qu'il veut. La phase de vérification s'ouvre sur un plan de test : à son feu vert, l'agent prépare et lance les environnements de test, puis lui présente les vérifications manuelles, qu'il fait ou reporte. Puis l'agent lui montre la soumission de toute la pile, la poste sous son nom, une review par couche, quand il le dit ([skill](skills/guided-review/SKILL.md)).
 - **`/rework-stack`**, lancée par l'humain à la fin d'une passe de revue : la reprise répond à chaque commentaire en attente de la pile, corrige les couches par des commits ajoutés, tient à jour les issues de dérive d'une PR d'adoption, puis redemande la revue ; elle relit ses commits ajoutés par `code-review`, sans grilles ([skill](skills/rework-stack/SKILL.md)).
 - **`/finalize-stack`**, lancée par l'humain : la finalisation fond les corrections sans changer le diff d'aucune couche ([skill](skills/finalize-stack/SKILL.md)).
-- **Fusionner la pile**, par l'humain : `gh stack merge <PR du sommet> --merge`, ou `gh pr merge <PR> --merge` pour une PR seule, un merge commit par pile ([ADR 0002](docs/adr/0002-merge-commit-apres-finalisation.md)).
+- **Fusionner la pile**, par l'humain, un merge commit par pile, par la commande que `/finalize-stack` donne à la fin, son numéro de PR rempli ([skill](skills/finalize-stack/SKILL.md), [ADR 0002](docs/adr/0002-merge-commit-apres-finalisation.md)) :
+
+  ```bash
+  gh stack merge <PR du sommet> --merge
+  ```
+
+  ou `gh pr merge <PR> --merge` pour une PR seule.
 
 ## Installation
 
-```
+```bash
 claude plugin marketplace add anthropics/claude-plugins-official
 claude plugin marketplace add charlouze/charlouze-skills
 claude plugin install charlouze-skills@charlouze-skills --scope project

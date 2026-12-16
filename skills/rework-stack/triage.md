@@ -23,6 +23,6 @@ Done when every element of every layer has its line, exactly once.
 
 The plan, and nothing else: one line per element, bottom layer first, in this form:
 
-```
+```text
 <id> | <url> | commented #<n> | target #<n>[ (approved)] | <short sha> <subject>, or none | <task>
 ```
