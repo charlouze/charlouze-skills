@@ -1,13 +1,13 @@
 ---
 name: guided-review
-description: Review a whole stack of PRs with the human: read every layer first, present all its items at once in a strict format (the trivial ones in one line each, then in full those that need the human's judgement: manual checks first, then each layer's points of attention and a rework's answers), collect the human's verdicts in any order, then show the submission of the whole stack and post one GitHub review per layer, bottom up, under the human's name, when they say so.
+description: Review a whole stack of PRs with the human in two phases, in a strict format: read every layer first; in the reading phase, present the trivial items in one line each, then in full each layer's points of attention and a rework's answers, and collect the human's verdicts in any order; then open the checking phase on a test plan, prepare and launch the test environments only once the human accepts it, and present the manual checks, each with its environment, the human's gesture and what to look at; then show the submission of the whole stack and post one GitHub review per layer, bottom up, under the human's name, when they say so.
 argument-hint: "[a PR of the stack]"
 disable-model-invocation: true
 ---
 
 # Guided review
 
-A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
+A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the threads. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the top of the layers reviewed, once they accept your **test plan**. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review, or be **moot**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
 
 Write in the project's documents language, except the format's fixed marks and words, written exactly as below whatever that language: a bb plugin reads them to show the review (ADR 0007). The human reads them too: keep to them even outside bb.
 
@@ -31,20 +31,20 @@ Run `notes` from the PR the human names, else the PR of the current branch. Save
 - **Code 3**, the stack forks: name the two PRs, ask the human which one belongs to the stack, and stop.
 - **No layer to review**, every one `skipped`: say so, name the skipped layers with their reason, and stop.
 
-Then read the body of each layer to review, and list every item of the stack before presenting any, in this order, numbered `E1`, `E2`… across the whole stack:
+Then read the body of each layer to review, and list every item of the stack before presenting any, in two parts:
 
-1. **Manual checks**, of every layer, bottom up: each unchecked box, `- [ ] <text>`, of the body's section that holds them.
-2. Then, **layer by layer, bottom up**:
+1. **The reading phase's items**, numbered `E1`, `E2`… across the whole stack, **layer by layer, bottom up**:
    1. on a PR opened before points of attention absorbed decisions to settle, each unchecked box of its *To settle* section, under whatever title in the documents language, as a free point;
    2. the layer's `notes`, in the order `notes` gives them: its points of attention, `free` ones included, then its `answer`s. Do not list the body's section of points of attention yourself: `notes` already gives every point of the body. An anchored point without `id` may restate a thread: compare it with the layer's threads, the entries with an `id`, on the same `path`, by what they say, not by their rank or lines. When it restates one, make the two one item, the thread. When in doubt, keep both, and say in each one's `**Avis**` that they may be the same point.
+2. Then **the manual checks**, of every layer, bottom up, numbered `V1`, `V2`… across the whole stack: each unchecked box, `- [ ] <text>`, of the body's section that holds them.
 
 A section written as plain text, without boxes, from a project whose instructions predate them: each of its items is an item of the review all the same, but nothing in it can be checked.
 
 Done when you hold the numbered list of every item of the stack, with at least one.
 
-### 2. Present the items
+### 2. Present the reading phase
 
-Sort the items first, so that the human's attention goes where it is needed. An item is **trivial** when you propose `ok`, you have checked what it says against the diff, a wrong verdict would cost next to nothing, and it leaves the human nothing to choose. Never trivial: a `vérification`, which only the human can do; a point that says not to merge, or that comes with an ADR proposal; a body point and a thread that may be the same point; a thread whose rework answered by a question or a disagreement. In doubt, it is not trivial.
+Sort the reading phase's items first, so that the human's attention goes where it is needed. An item is **trivial** when you propose `ok`, you have checked what it says against the diff, a wrong verdict would cost next to nothing, and it leaves the human nothing to choose. A manual check is never trivial: only the human can do it. Never trivial either: a point that says not to merge, or that comes with an ADR proposal; a body point and a thread that may be the same point; a thread whose rework answered by a question or a disagreement. In doubt, it is not trivial.
 
 Open on the trivial items, when there are any, those of the whole stack in one list, one line each, in the list's order:
 
@@ -71,35 +71,85 @@ Then present every other item in full, in the list's order, each in this format,
 ➡️ <the proposed verdict>
 ````
 
-- **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them and a colon after. `<kind>` is one of `point ancré` (an anchored point), `point libre` (a free point, an old decision to settle included), `fil` (a human's thread a rework answered) or `vérification` (a manual check). The ` · `<path>:<start>-<end>`` part, both line numbers even when equal, is for a `point ancré` or a `fil` only. Nothing else goes in the header.
+- **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them and a colon after. `<kind>` is one of `point ancré` (an anchored point), `point libre` (a free point, an old decision to settle included) or `fil` (a human's thread a rework answered). The ` · `<path>:<start>-<end>`` part, both line numbers even when equal, is for a `point ancré` or a `fil` only. Nothing else goes in the header.
 - **A `point ancré` or a `fil`**: the excerpt of the layer's diff around the range (`path`, from `start` to `line`), in a code block, then your notes, each anchored to the line or the range of lines of the file it comments, `- L<n> : …` or `- L<n>-<m> : …`. What the item says goes first, in notes on its range, so that it reads apart from yours: each message of a thread, a `point ancré`'s included, in a note of its own that opens on its author, `- L<n>-<m> : **<author>** : <message>`, its mark and rank `🤖 <n>/<m>` kept; the `text` of a `point ancré` from the body, in a note that opens on its mark and rank, `- L<n>-<m> : 🤖 <n>/<m> <text>`. Your own notes carry neither author nor mark.
 - **A `point libre`**: no excerpt and no notes; the `**Enjeu**` opens on what the point says, its mark and rank first, `**Enjeu** : 🤖 <n>/<m> <text>`, then gives your stake in a paragraph of its own. An old decision to settle has no mark: its `**Enjeu**` opens on its box's text.
 - **The mark and rank** of a body point are those its `check` opens on, else those its line carries in the body, as written there: `🤖` alone when the point has no rank.
-- **A `vérification`**: no excerpt and no notes, but `**À lancer** : <what to run>` and `**À regarder** : <what to look at>`, before the `**Enjeu**`.
-- **The proposed verdict** of an item in full, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`; for a `vérification`, `➡️ ok si <what must be seen>`. A refused point can make later ones moot: say so in their `**Avis**`.
+- **The proposed verdict** of an item in full, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`. A refused point can make later ones pointless: say so in their `**Avis**`.
 
 You may spread the items over several messages, by layer for instance: they form one series until the human answers.
 
 Every item keeps its number from step 1.
 
-Done when every item of the list is presented, in one line or in full.
+Done when every item of the reading phase is presented, in one line or in full.
 
 ### 3. Collect the verdicts
 
-The human writes in these forms, and you understand them typed freely as well:
+The human writes in these forms, in both phases, with `V<n>` for a manual check as with `E<n>`, and you understand them typed freely as well:
 
-- **Verdicts**: a message whose lines are each `E<n> : <verdict>`. `oui` adopts the proposed verdict; `en suspens` defers the item; any other text is the verdict itself. For a `vérification`, `oui` gives it passed, and any other text is what the human observed: draw from it the failure, in the human's voice, and confirm it by presenting the item again, its proposed verdict now that failure.
-- **The trivial items**: once every item is presented, the human's next message of verdicts accepts each trivial item that is not reopened and that it does not name. When every item is trivial, any go-ahead does.
+- **Verdicts**: a message whose lines are each `E<n> : <verdict>` or `V<n> : <verdict>`. `oui` adopts the proposed verdict; `en suspens` defers the item; any other text is the verdict itself. For a manual check, `reportée`, with or without a reason, postpones it, the human giving the reason themselves, `sans raison donnée` when they give none; `oui` on an `ok si` gives it passed, and any other text is what the human observed: draw from it the failure, in the human's voice, and confirm it by presenting the check again, its proposed verdict now that failure.
+- **The trivial items**: once every item of the reading phase is presented, the human's first message of verdicts accepts each trivial item that is not reopened and that it does not name. When every item of the reading phase is trivial, any go-ahead does.
 - **Reopening**: `Je rouvre E<n>`, on a trivial item, as long as its layer is not posted; a discussion of a trivial item reopens it too, whatever comes out of it. Present it in full, under its number and exact title: it has no verdict until the human gives one.
 - **Discussion**: `Sur E<n>, pas encore un verdict : <text>`. Answer in text. Present an item already shown in full again, under its number and exact title, only when the discussion changes your opinion or your proposed verdict.
 - **Going back**: `Je reviens sur E<n> : <text>`, which replaces the item's verdict, as long as its layer is not posted. On a posted layer, say so.
-- **The state of the review**, whenever asked: the stack; each layer's state (skipped and why, review posted with its link and event, to review); each item with its verdict, sent or not.
+- **The state of the review**, whenever asked: the stack; the phase under way; each layer's state (skipped and why, review posted with its link and event, to review); each item with its verdict, sent or not; each test environment's state (planned, being prepared, ready, missing what, shut down and deleted).
 
-After each message of verdicts, present again, unchanged, each item still without a verdict or deferred, until every item has a verdict. The human's verdict prevails over your opinion.
+In the reading phase, after each message of verdicts, present again, unchanged, each `E<n>` still without a verdict, until each has one, `en suspens` included. The human's verdict prevails over your opinion.
+
+Done when every `E<n>` has a verdict, `en suspens` included.
+
+### 4. The checking phase
+
+Open it after the message of verdicts that leaves each `E<n>` with a verdict, `en suspens` included. With no manual check in the stack, there is no checking phase: present again the deferred `E<n>`, as below, then go to step 5.
+
+**The test plan.** Group the manual checks into the test environments they need, at the top of the layers reviewed, since that is what will be merged, and show the plan, in one block:
+
+```markdown
+🧪 **Plan de test**
+
+- **<environment name>** : <the code tested, the top of the layers reviewed, #<PR>> · <what you will launch in it> · <what needs the human, or rien>
+- …
+
+Ordre : <name> : V<n>, V<m> · <name> : V<k>
+
+➡️ Je prépare les environnements ?
+```
+
+The line `➡️ Je prépare les environnements ?` is fixed. Launch nothing before the human accepts the plan, by `oui` or any go-ahead: a message that does not accept it leaves the plan waiting; answer it, show the plan again when it changes, and take it up at the go-ahead. An environment whose checks are all proposed `reportée` or moot launches nothing: its line says so.
+
+**The preparation.** At the go-ahead, prepare and launch, at the top of the layers reviewed, everything that needs neither the human's eyes nor their hands. How to run the product is yours to know, and so is where each environment lives: a worktree of its own, or the main repository when the product requires it. What cannot be prepared, a secret, a device, an account, is left to the human, in the `**À faire**` of its checks. An environment that fails to get ready: say so when you present its checks, and each either leaves the human the missing gesture in its `**À faire**`, or is proposed `reportée`.
+
+**The main repository**, the checkout the worktrees hang from, when an environment must live there: note its branch. If it has changes, show its changed files and ask the human what to do with them: discard them (offer this first), set them aside in a stash named after the stack, `guided-review #<top PR>`, or keep them. Kept changes are never touched: nothing is prepared over them, and that environment's checks are postponed, without being presented, each with the verdict `reportée` and the reason `le dépôt principal a des modifications gardées`. At the end, step 7 brings the main repository back.
+
+**The checks.** Present the checks of each environment once it is ready, in the plan's order, each in full, never in one line, items separated by a line `---`:
+
+```markdown
+🔎 **V<n>** - **<title>** : vérification · #<PR>
+
+**Environnement** : <environment name>
+
+**À faire** : <the human's gesture>
+
+**À regarder** : <what must be looked at>
+
+**Enjeu** : <the stake>
+
+**Avis** : <your opinion, and why>
+
+➡️ <the proposed verdict>
+```
+
+The header is that of an item, with `V<n>`, the kind `vérification` and the layer's PR, without a range. The proposed verdict, one paragraph on its `➡️` line:
+
+- `➡️ ok si <what must be seen>`, the usual one;
+- `➡️ reportée : <the change requested that touches it>`, when a verdict of the reading phase requests, on the check's layer, a change that touches what it checks;
+- `➡️ ok : sans objet, #<PR> remplace ce comportement`, when a layer above replaced the behaviour it checks: the check is **moot**, and its `**Avis**` says what replaces it.
+
+**After the checks**, present again the deferred `E<n>`, unchanged, then, after each message of verdicts, each item still without a verdict or deferred, until every item has a verdict other than `en suspens`. `reportée` is one.
 
 Done when every item of the stack has a verdict other than `en suspens`.
 
-### 4. Show the submission
+### 5. Show the submission
 
 For each layer to review, turn its items' verdicts into its submission file, by this table:
 
@@ -111,8 +161,10 @@ For each layer to review, turn its items' verdicts into its submission file, by 
 | `point libre`, or `point ancré` from the body | a change | the request in `body`, quoting the point |
 | box of an old *To settle* section | ok | its exact text in `checks` |
 | box of an old *To settle* section | a change | the request in `body`, quoting the box |
-| `vérification` | passed | its exact text in `checks` |
-| `vérification` | failed | the failure in `body` |
+| manual check | passed | its exact text in `checks` |
+| manual check | moot | its exact text in `checks`, and why in `body` |
+| manual check | failed | the failure in `body` |
+| manual check | postponed | nothing: its box stays unchecked |
 
 A thread that a body point restates: ok takes both rows, the thread in `resolve` and the point's `check`, if any, in `checks`, each with its line, or the point would come back alone; a change goes in `replies` only.
 
@@ -139,17 +191,19 @@ Write the files outside the repo, and do not show them. Show the submission inst
 - ↩ E<n> · `<path>:<start>-<end>` : « <the reply> »
 - ✓ E<n> · résolu
 - ☑ E<n> · cochée : <the box's exact text>
+- ☑ V<n> · cochée : <the box's exact text>
 - ✗ E<n> · refusé : <text>
-- ✗ E<n> · échouée : <text>
+- ✗ V<n> · échouée : <text>
+- ⏸ V<n> · reportée : <the reason>
 ```
 
-`<event>` is `Commenter`, `Demander des changements` or `Approuver`, for `COMMENT`, `REQUEST_CHANGES` and `APPROVE`. One line per item the review carries, two for an accepted thread that a body point restates (`✓`, then `☑`): `↩` a reply in a thread, `✓` a resolved thread, `☑` a checked box, `✗` a point refused or a check failed, which go in the message. An accepted point from the body gets its `☑` line, with its `check`; without a `check`, it gets no line.
+`<event>` is `Commenter`, `Demander des changements` or `Approuver`, for `COMMENT`, `REQUEST_CHANGES` and `APPROVE`. One line per item the review carries, two for an accepted thread that a body point restates (`✓`, then `☑`): `↩` a reply in a thread, `✓` a resolved thread, `☑` a checked box, a passed or moot check's included, `✗` a point refused or a check failed, which go in the message, `⏸` a postponed check, which goes nowhere on GitHub. An accepted point from the body gets its `☑` line, with its `check`; without a `check`, it gets no line.
 
 A text the human wants changed, change it; whenever a text or a verdict changes after this message, show that layer's section again before posting it.
 
 Done when the human has seen the submission of every layer to review.
 
-### 5. Post
+### 6. Post
 
 The human says when to post, with each layer's event when they change it: `Poste les reviews : #<PR> <event> · #<PR> <event>`. Post the layers bottom up, one `submit` each, and note each review's link and event.
 
@@ -160,12 +214,16 @@ When the human asks, post one layer before the end, once each of its items has a
 
 Done when every layer to review is posted, or the posting stopped.
 
-### 6. Recap
+### 7. Recap
+
+The test environments stay in place until the recap, so that the human can redo a check while reading the submission. Just before it, shut down and delete them. Then, when an environment lived in the main repository, switch it back to the branch noted in step 4, and apply the stash set aside then, if any, dropping it once applied; when it has changes by then, touch nothing.
 
 End on this recap:
 
 - each layer reviewed, with its review's link and event;
-- the layers the human can approve now: nothing requested, refused or failed, when they did not approve them already;
+- the layers the human can approve now: nothing requested, refused, failed or postponed, when they did not approve them already;
+- the postponed checks, each with its layer and its reason;
+- the test environments shut down and deleted, what is left and why, and, when an environment lived in the main repository, its state: its branch, and the stash that still holds the changes set aside, if any;
 - what failed after a submission, still to do by hand, and the layers left to post;
 - the skipped layers, with their reason;
 - next: `/rework-stack <PR>` when a posted review requests a change, `/finalize-stack <PR>` otherwise, in this session or another.
