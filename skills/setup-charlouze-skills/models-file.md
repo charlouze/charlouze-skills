@@ -25,4 +25,4 @@ The model and effort of the project's subagents, one line per role. The roles, t
 - **No `docs/agents/models.md`**: plan it with the file above and the proposed values, so the human can amend them before the yes.
 - **The file exists**: it is the human's, whatever it holds. Plan nothing for it.
   - When one of its values differs from the proposed one, a missing line counting as `session`, list its path under **Kept**, with the proposed values as the value this setup would have written.
-  - List under **Left to you** each of its lines that the `Models` line makes unreadable, quoted, with what makes it so: an unknown role, or a value outside its lists.
+  - List under **Left to you** each of its lines that the `Models` line makes unreadable, quoted, with what makes it so: an unknown role, no model name, or a word after the effort. An unknown model name does not make a line unreadable.

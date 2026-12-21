@@ -83,7 +83,7 @@ Done when every intention the documents state for the context is a rule of the d
 
 ### 5. Audit
 
-Launch one fresh subagent per section of the draft, every call in one message so that they run in parallel, with [audit.md](audit.md) as its brief. Give each one the section's text and its rules with their sources, the leads aimed at it, the glossary terms it uses, the context's boundary, and the code paths and modules within it. With no section, give each subagent one part of the code at the boundary instead.
+Launch one subagent per section of the draft, each with a fresh context, never forked from this conversation, every call in one message so that they run in parallel, with [audit.md](audit.md) as its brief. Give each one the section's text and its rules with their sources, the leads aimed at it, the glossary terms it uses, the context's boundary, and the code paths and modules within it. With no section, give each subagent one part of the code at the boundary instead.
 
 Sort what they return by this table, and record it in the ledger:
 
@@ -123,7 +123,7 @@ Done when every series is answered, and the draft and the ledger carry the answe
 
 ### 7. Review the draft
 
-1. Launch one fresh subagent per functional spec, with [spec-review.md](spec-review.md) as its brief and the paths of the spec and its glossary: it reads them outside the context that wrote them.
+1. Launch one subagent per functional spec, with a fresh context, never forked from this conversation, with [spec-review.md](spec-review.md) as its brief and the paths of the spec and its glossary: it reads them outside the context that wrote them.
 2. Then call the Skill tool with `grid-review` at the spec hook point, on the adoption draft: each adopted context's `SPEC.md` and `GLOSSARY.md`, and `GLOSSARY-MAP.md`. It returns `## Grids at spec`.
 
 Fix each remark you accept; a fix that would change an intention goes to the human first. Each remark you keep as it is becomes a point of attention, with its justification.
