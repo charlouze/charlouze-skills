@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Charlouze Skills"
+  short_description: "Prepare a repo for the plugin"
+policy:
+  allow_implicit_invocation: false

@@ -42,3 +42,6 @@ jobs:
 
       - name: Fail on code fences without a language
         run: git ls-files -z '*.md' | xargs -0 bash .github/fence-languages.sh
+
+      - name: Fail on Codex manifests out of step with Claude Code's
+        run: bash .github/manifests.sh

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Writing Functional Specs"
+  short_description: "Shape and invariants of a functional spec"

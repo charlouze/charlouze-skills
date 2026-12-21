@@ -1,0 +1,15 @@
+{
+  "name": "charlouze-skills",
+  "description": "Engineering skills layered on top of mattpocock-skills, for product and game projects: functional specs per context, adoption of existing contexts, drift rules, review by grids, guided review, stack rework and finalization, setup.",
+  "author": {
+    "name": "Charlouze"
+  },
+  "repository": "https://github.com/charlouze/charlouze-skills",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Charlouze Skills",
+    "shortDescription": "Functional specs, grid reviews and stacked PRs",
+    "developerName": "Charlouze",
+    "category": "Developer Tools"
+  }
+}
