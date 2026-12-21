@@ -495,9 +495,14 @@ for name in CLAUDE AGENTS; do
   fi >"$work/$name.json"
 done
 
-# Le fichier de consignes : AGENTS.md quand il porte la section de Matt, sinon CLAUDE.md.
-instructions_file=CLAUDE.md
-if [ "$(j '.agentSkills != null' "$work/AGENTS.json")" = true ]; then instructions_file=AGENTS.md; fi
+# Le fichier lu, celui des consignes tant que le placement n'est pas fait : celui
+# qui porte le bloc du plugin, AGENTS.md d'abord ; sans bloc, celui qui porte la
+# section de Matt, AGENTS.md d'abord ; sinon CLAUDE.md. Un déplacement refusé
+# laisse ainsi le bloc du plugin lu là où il est, sans en ajouter un second.
+instructions_file=$(j -nr --slurpfile a "$work/AGENTS.json" --slurpfile c "$work/CLAUDE.json" '
+  $a[0] as $a | $c[0] as $c
+  | if $a.pluginBlock != null then "AGENTS.md" elif $c.pluginBlock != null then "CLAUDE.md"
+    elif $a.agentSkills != null then "AGENTS.md" else "CLAUDE.md" end')
 
 # Le placement de la section de Matt et du bloc CLAUDE.md ; Matt présent quelque part, le fichier de consignes
 # sera AGENTS.md.

@@ -896,3 +896,18 @@ placed() { out ".placement.$1 | [.action, [.files[] | [.file, .range.start, .ran
   assert_eq '[["Grids","edited-stale",["'"$edit"'"]],["Slicing","stale",[]],["Triage","current",[]]]' \
     "$(out '[.entries[] | select(.file == "AGENTS.md") | [.name, .state, [.projectCommits[].sha]]]')" "states"
 }
+
+@test "with Matt's block in AGENTS.md and the plugin block left in CLAUDE.md, the entries read CLAUDE.md, where the block is" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  # La section de Matt a seule quitté CLAUDE.md : le déplacement du bloc du plugin a été refusé.
+  printf '## Agent skills\n\nMatt.\n' >"$PROJECT/AGENTS.md"
+  sed -i -e '3,6d' "$PROJECT/CLAUDE.md"
+  project_commit "Matt in AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["move",[["CLAUDE.md",3,17]]]' "$(placed pluginBlock)" "plugin block"
+  assert_eq '["CLAUDE.md","current"]' "$(entry Grids '[.file, .state]')" "the entries read the plugin block where it is"
+}
