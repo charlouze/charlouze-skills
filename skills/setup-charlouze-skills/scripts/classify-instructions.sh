@@ -7,6 +7,8 @@
 #
 # Sortie, un document JSON :
 #   { "setupVersion": <commit que peut prendre la ligne Setup version, ou null>,
+#     "placement": { file, agentSkills: {files, action}, pluginBlock: {files, action},
+#                    import },
 #     "entries": [ { file, kind, name, state, action, from,
 #                    texts: {from, project, plugin}, commits: [{sha, subject}],
 #                    projectCommits: [{sha, subject}],
@@ -17,6 +19,16 @@
 # `projectCommits` : ceux du projet qui ont retouché ou retiré la consigne ;
 # `merge` : pour `edited-stale`, la fusion de `git merge-file`, ses conflits
 # marqués tels quels. Tous du plus ancien.
+#
+# `placement` : où vivent la section de Matt, `## Agent skills`, et le bloc
+# CLAUDE.md, `pluginBlock`, et ce qu'il faut en faire pour que le fichier de
+# consignes soit AGENTS.md, que CLAUDE.md importe. `file`, le fichier de consignes
+# une fois le déplacement fait ; pour chacun des deux, `files`, [{file, range: {start, end}}],
+# AGENTS.md d'abord, et `action` : `none` (dans AGENTS.md seul, ou nulle part),
+# `move` (dans CLAUDE.md seul), `replace` (Matt dans les deux : celui de
+# CLAUDE.md remplace l'autre), `remove` (le bloc CLAUDE.md dans les deux : celui
+# de CLAUDE.md est retiré) ; `import`, `add` quand CLAUDE.md doit gagner la ligne
+# `@AGENTS.md`, sinon `none`.
 #
 # Codes de sortie : 0 fait ; 2 usage ; 3 historique du plugin illisible alors
 # que le projet a des consignes ; un autre, un fichier du plugin hors du format
@@ -84,16 +96,25 @@ def fenced:
     else .o += [true] end)
   | .o;
 
+# L étendue d un titre $title dans un fichier : de ce titre au titre # ou ## suivant, hors bloc
+# de code. Ses indices, à partir de 0 : son titre, sa dernière ligne non vide, et
+# le titre suivant ou la fin du fichier ; null sans ce titre.
+def heading_span($title):
+  . as $L | ($L | fenced) as $F | ($L | length) as $n
+  | ([range(0; $n) | select(($F[.] | not) and ($L[.] | sub("[ \t]+$"; "")) == $title)] | first) as $h
+  | if $h == null then null else
+    ([range($h + 1; $n) | select(($F[.] | not) and (($L[.] | level) as $v | $v >= 1 and $v <= 2))] | first // $n) as $e
+    | {start: $h, end: ([range($h; $e) | select($L[.] | blank | not)] | last), next: $e} end;
+
 # Le bloc CLAUDE.md dans un fichier : ses consignes, lignes puis sections,
 # leurs plages (indices à partir de 0), et les lignes après lesquelles on
 # ajoute. Une ligne est un paragraphe ouvert par son libellé ; une section, un
 # titre ### et ce qui suit, jusqu au titre de niveau 3 ou moins suivant, hors
 # bloc de code.
 def claude_md_block:
-  . as $L | ($L | fenced) as $F | ($L | length) as $n
-  | ([range(0; $n) | select(($F[.] | not) and ($L[.] | sub("[ \t]+$"; "")) == "## charlouze-skills")] | first) as $h
-  | if $h == null then {found: false, instructions: []} else
-    ([range($h + 1; $n) | select(($F[.] | not) and (($L[.] | level) as $v | $v >= 1 and $v <= 2))] | first // $n) as $e
+  . as $L | ($L | fenced) as $F | heading_span("## charlouze-skills") as $b
+  | if $b == null then {found: false, instructions: []} else
+    $b.start as $h | $b.next as $e
     | [range($h + 1; $e) | select(($F[.] | not) and ($L[.] | level) == 3)] as $ss
     | ($ss[0] // $e) as $fs
     | [range($h + 1; $fs) | select(($L[.] | blank | not) and ($L[. - 1] | blank))
@@ -172,8 +193,45 @@ git_commits() { # dépôt commit chemin
 }
 
 # Le projet, lu dans son dépôt : seulement quand une consigne y a été retouchée ou
-# retirée. Un commit qui supprime le fichier le donne vide.
-project_text() { git -C "$project" show "$1:$2" 2>/dev/null || true; } # commit chemin
+# retirée. Un commit qui supprime le fichier le donne vide. Le chemin
+# `$instructions_sentinel` est le fichier de consignes, que la ligne de commits suit
+# d'un fichier à l'autre : à chaque commit, AGENTS.md quand il porte le bloc CLAUDE.md, sinon CLAUDE.md. Le bloc CLAUDE.md
+# déplacé garde ainsi ses retouches, et son déplacement n'en est pas une.
+# Sa règle n'est pas celle d'`instructions_file` : il ne lit que le bloc du
+# plugin, qu'un AGENTS.md sans bloc ne porte pas.
+instructions_sentinel=-
+project_text() { # commit chemin
+  # shortcut: le titre se cherche par grep, sans un jq par commit ; un `## charlouze-skills` cité dans un bloc de code d'AGENTS.md le tromperait ; à passer par heading_span si un projet en cite un.
+  if [ "$2" = "$instructions_sentinel" ] && git -C "$project" show "$1:AGENTS.md" 2>/dev/null | grep -q '^## charlouze-skills[[:space:]]*$'; then
+    set -- "$1" AGENTS.md
+  elif [ "$2" = "$instructions_sentinel" ]; then
+    set -- "$1" CLAUDE.md
+  fi
+  git -C "$project" show "$1:$2" 2>/dev/null || true
+}
+
+# Le log du projet pour une source, du plus récent : le fichier de consignes par
+# ses deux fichiers, qu'un déplacement fait passer de l'un à l'autre ; un autre
+# fichier, à travers ses renommages.
+source_log() { # fichier option…
+  local file=$1
+  shift
+  if [ "$file" = "$instructions_file" ]; then
+    git -C "$project" log "$@" HEAD -- CLAUDE.md AGENTS.md
+  else
+    git -C "$project" log --follow "$@" HEAD -- "$file"
+  fi 2>/dev/null || true
+}
+
+# Les commits du projet qui touchent une source, du plus récent ; le fichier de
+# consignes sous le chemin `$instructions_sentinel`.
+project_commits() { # fichier
+  if [ "$1" = "$instructions_file" ]; then
+    source_log "$1" --format="%H"$'\t'"$instructions_sentinel"$'\t%s'
+  else
+    git_commits "$project" HEAD "$1" 2>/dev/null || true
+  fi
+}
 
 # --- La porte de lecture du plugin --------------------------------------------
 
@@ -330,7 +388,7 @@ project_history_needed() { # fichier résultat
     if [ -z "$s" ]; then # un fichier entier : un commit du projet l'a-t-il porté
       [ -n "$(git -C "$project" log --format=%H -1 -- "$1" 2>/dev/null)" ] && return 0
     else
-      [ -n "$(git -C "$project" log --follow -S "$s" --format=%H -1 -- "$1" 2>/dev/null)" ] && return 0
+      [ -n "$(source_log "$1" -S "$s" --format=%H -1)" ] && return 0
     fi
   done < <(j -r '.searches[]' <<<"$2")
   return 1
@@ -412,7 +470,7 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
       complete=true
     elif [ "$walked" != true ] && { [ "$(j '.found' "$work/project.json")" = true ] || [ "$(j 'any(.searches[]; . == "")' <<<"$result")" = true ]; } \
       && project_history_needed "$file" "$result"; then
-      { git_commits "$project" HEAD "$file" 2>/dev/null || true; } | versions "$4" project_text >"$work/history.json"
+      project_commits "$file" | versions "$4" project_text >"$work/history.json"
       walked=true
       # Une retouche ne se reconnaît qu'à toutes les versions du plugin.
       if [ "$complete" != true ]; then versions "$3" plugin_text "$deleted_by" <"$work/log" >"$work/versions.json"; complete=true; fi
@@ -426,11 +484,32 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
 
 # --- Les sources ----------------------------------------------------------------
 
-# Le fichier d'instructions : celui qui tient la section de Matt.
+# La section de Matt, le bloc CLAUDE.md et l'import de chaque fichier où le projet
+# peut tenir ses consignes.
+for name in CLAUDE AGENTS; do
+  if [ -f "$project/$name.md" ]; then
+    parse '{agentSkills: heading_span("## Agent skills"), pluginBlock: heading_span("## charlouze-skills"),
+            imports: (. as $L | ($L | fenced) as $F | any(range(0; $L | length); ($F[.] | not) and ($L[.] | sub("[ \t]+$"; "")) == "@AGENTS.md"))}' <"$project/$name.md"
+  else
+    echo '{}'
+  fi >"$work/$name.json"
+done
+
+# Le fichier de consignes : AGENTS.md quand il porte la section de Matt, sinon CLAUDE.md.
 instructions_file=CLAUDE.md
-if ! grep -q '^## Agent skills' "$project/CLAUDE.md" 2>/dev/null && grep -q '^## Agent skills' "$project/AGENTS.md" 2>/dev/null; then
-  instructions_file=AGENTS.md
-fi
+if [ "$(j '.agentSkills != null' "$work/AGENTS.json")" = true ]; then instructions_file=AGENTS.md; fi
+
+# Le placement de la section de Matt et du bloc CLAUDE.md ; Matt présent quelque part, le fichier de consignes
+# sera AGENTS.md.
+placement=$(j -nc --slurpfile a "$work/AGENTS.json" --slurpfile c "$work/CLAUDE.json" --arg file "$instructions_file" '
+  $a[0] as $a | $c[0] as $c
+  | def place($key; $both):
+      [{file: "AGENTS.md", b: $a[$key]}, {file: "CLAUDE.md", b: $c[$key]}]
+      | map(select(.b != null) | {file, range: {start: (.b.start + 1), end: (.b.end + 1)}}) as $f
+      | {files: $f, action: (if ($f | length) == 2 then $both elif $f[0].file == "CLAUDE.md" then "move" else "none" end)};
+  (if $a.agentSkills != null or $c.agentSkills != null then "AGENTS.md" else $file end) as $file
+  | {file: $file, agentSkills: place("agentSkills"; "replace"), pluginBlock: place("pluginBlock"; "remove"),
+     import: (if $file == "AGENTS.md" and ($c.imports | not) then "add" else "none" end)}')
 
 claude_md_block_found=false
 setup_version=""
@@ -458,4 +537,5 @@ setup_dir=skills/setup-charlouze-skills
 
 next=null
 if resolve_head && [ -n "$pushed" ]; then next=$pushed; fi
-j -sc --arg next "$next" '{setupVersion: (if $next == "null" then null else $next end), entries: .}' "$work/entries"
+j -sc --arg next "$next" --argjson placement "$placement" \
+  '{setupVersion: (if $next == "null" then null else $next end), placement: $placement, entries: .}' "$work/entries"
