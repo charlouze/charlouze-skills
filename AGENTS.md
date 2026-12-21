@@ -176,3 +176,9 @@ The domain docs a grilling settles, the terms of the glossaries, functional spec
 - **`/to-tickets`** gives each ADR, new or amended, to exactly one ticket: the first whose code applies the decision, or the first of the slicing when no code applies it. The ticket names it in *What to build* ("Writes the ADR “…”", "Amends ADR 0004", in the documents language), and the breakdown you present shows each ticket's ADRs beside its blocks.
 - **The ticket** writes the ADR in its layer, as the `ADRs` section gives it. A new ADR takes the number after the last ADR of its layer's base. At the rebase step of the `Layer cycle` of ``Stacked delivery with `implement-spec` ``, when a layer pushed meanwhile took that number, renumber the ADR, and every mention of its number in the layer.
 - **Outside a change spec**, nothing changes: an adoption writes in its pull request the ADRs the human accepted, and a layer's point of attention comes with an ADR proposal when it meets the criteria of one.
+
+## README
+
+The README is this plugin's home page: its presentation, its flow (the diagram, then one line per step), its installation, and one table row per skill of the plugin or of Matt's that the plugin completes. A rule's detail lives in its source (the skill, the setup's template of its instruction, or an ADR), and each line or row links to it.
+
+When a change adds, renames or removes a skill, or changes what a flow step does or what an instruction adds, update its row and its step's line in the README, and the flow diagram when a step changes. A rule you find only in the README moves to its source.
