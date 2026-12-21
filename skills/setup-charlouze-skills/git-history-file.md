@@ -4,4 +4,4 @@
 
 ## Planning the change
 
-The file is one instruction: plan it by the entry of the classification script (step 3) whose `file` is `docs/agents/git-history.md`, by its `action`, as [the CLAUDE.md block](claude-md-block.md#planning-the-change) plans its entries. Its plugin text is the content of [git-history.md](git-history.md), copied exactly; `add` creates the file with it, and `remove` deletes the file. Under **Kept**, name it by its path.
+The file is one instruction: plan it by the entry of the classification script (step 4) whose `file` is `docs/agents/git-history.md`, by its `action`, as [the plugin block](claude-md-block.md#planning-the-change) plans its entries. Its plugin text is the content of [git-history.md](git-history.md), copied exactly; `add` creates the file with it, and `remove` deletes the file. Under **Kept**, name it by its path.

@@ -181,8 +181,16 @@ La passe qui prépare un dépôt pour le plugin : ses consignes, ses déclaratio
 _Avoid_ : onboarding, installation
 
 **Consigne** (*Instruction*) :
-Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne ou une section du bloc de `CLAUDE.md`, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
-_Avoid_ : bloc (seul, réservé à l'écart ; le bloc `CLAUDE.md` est la partie du plugin dans ce fichier, qui porte des consignes et une déclaration), section (seul)
+Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne ou une section du bloc du plugin, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
+_Avoid_ : bloc (seul, réservé à l'écart ; le bloc du plugin est sa partie du fichier de consignes, qui porte des consignes et une déclaration), bloc `CLAUDE.md`, section (seul)
+
+**Fichier de consignes** (*Instructions file*) :
+Le fichier d'un projet que lisent les harnais, et qui porte le bloc `## Agent skills` qu'écrit la mise en place de Matt, puis le bloc du plugin : celui qui porte le bloc du plugin, `AGENTS.md` d'abord ; sans bloc, celui qui porte `## Agent skills`, `AGENTS.md` d'abord ; sinon `CLAUDE.md`. La mise en place en fait `AGENTS.md`, que `CLAUDE.md` importe.
+_Avoid_ : CLAUDE.md (seul), mémoire, prompt
+
+**Bloc du plugin** (*Plugin block*) :
+La partie du fichier de consignes que le plugin possède, sous le titre `## charlouze-skills` : ses lignes, dont la langue des documents et la version de la mise en place, et ses sections. La mise en place l'écrit et le tient à jour ; l'humain peut le retoucher.
+_Avoid_ : bloc `CLAUDE.md`, bloc (seul, réservé à l'écart)
 
 **Retouche** (*Edit*) :
 Un changement qu'un humain a fait à une consigne dans son projet. Une consigne retouchée ne suit plus le plugin sans son accord.

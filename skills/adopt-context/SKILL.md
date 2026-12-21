@@ -31,7 +31,7 @@ Run `git` and `gh` as your instructions say, through the identity wrapper they g
 
 ### 1. Check the prerequisites
 
-The instructions file (`CLAUDE.md`, else `AGENTS.md`, at the repo root) holds a `## charlouze-skills` block, and the `## File structure` section of `docs/agents/domain.md` carries the tag `<!-- charlouze-skills -->`, the multi-context layout. Otherwise, tell the human to run `/setup-charlouze-skills`, and stop, having written nothing.
+Your instructions hold the plugin block, `## charlouze-skills`, and the `## File structure` section of `docs/agents/domain.md` carries the tag `<!-- charlouze-skills -->`, the multi-context layout. Otherwise, tell the human to run `/setup-charlouze-skills`, and stop, having written nothing.
 
 Done when both hold.
 

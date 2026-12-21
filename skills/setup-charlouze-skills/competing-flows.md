@@ -4,7 +4,7 @@
 
 ## Contrary instructions
 
-Plan a proposal for each contrary instruction of the instructions file. Read the whole file except the `## Agent skills` and `## charlouze-skills` blocks, which are the flow's own.
+Plan a proposal for each contrary instruction of `CLAUDE.md` and `AGENTS.md`, which a harness reads. Read each whole except the `## Agent skills` and `## charlouze-skills` blocks, which are the flow's own.
 
 An instruction is **contrary** when following it leaves the flow:
 
@@ -18,7 +18,7 @@ Each proposal is one of:
 - **Removal**, when the whole instruction serves the competing flow. Another flow plugin's block goes whole: its section, with the markers that delimit it (`<!-- supercharlouze:begin -->` to `<!-- supercharlouze:end -->`).
 - **Rewording**, when the instruction also carries an intent of the project: keep the intent and route it to the flow, e.g. "following `superpowers:test-driven-development`" becomes "following `/tdd`".
 
-Show each proposal in step 4 with the instruction quoted, the flow skill or rule it contradicts, and the diff. The human may keep any instruction as it is.
+Show each proposal in step 5 with the instruction quoted, the flow skill or rule it contradicts, and the diff. The human may keep any instruction as it is.
 
 ## Competing flow plugins
 

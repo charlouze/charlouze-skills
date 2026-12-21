@@ -49,7 +49,7 @@ Yes: it is a rule, it goes in. No: it is this implementation, it stays in the co
 - **Rules are stated as sentences.** Worked examples and given / when / then scenarios belong in the tests.
 - **Terms live in the context's glossary,** the `GLOSSARY.md` beside the functional spec. The functional spec uses the glossary's terms. A term's name in the code and the interface is a rule, carried by the glossary.
 - **Asides by declared convention.** A project that wants a non-normative aside (an example, a precision tempering a neighbouring rule) declares how an aside is recognised and holds to it. An aside never carries a rule.
-- **Language.** A functional spec is written in the language of the `Language of produced documents` line of the project's `CLAUDE.md`, English by default. Section names the plugin fixes, such as `Boundary`, stay in English.
+- **Language.** A functional spec is written in the language of the `Language of produced documents` line of the plugin block, in your instructions, English by default. Section names the plugin fixes, such as `Boundary`, stay in English.
 
 ## Concision
 
@@ -60,7 +60,7 @@ Yes: it is a rule, it goes in. No: it is this implementation, it stays in the co
 
 ## One rule, one functional spec
 
-A rule belongs to exactly one functional spec. A rule observable at the boundary of more than one context signals a context breakdown to revisit, and that is the human's decision: put the case to them rather than copying the rule or housing it above the functional specs. The functional specs are the top of the hierarchy: a rule in a `CLAUDE.md` or an architecture note escapes review and drift rules, reading as a norm while binding nothing.
+A rule belongs to exactly one functional spec. A rule observable at the boundary of more than one context signals a context breakdown to revisit, and that is the human's decision: put the case to them rather than copying the rule or housing it above the functional specs. The functional specs are the top of the hierarchy: a rule in the agents' instructions or an architecture note escapes review and drift rules, reading as a norm while binding nothing.
 
 ## ADRs
 

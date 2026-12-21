@@ -21,12 +21,12 @@
 # marqués tels quels. Tous du plus ancien.
 #
 # `placement` : où vivent la section de Matt, `## Agent skills`, et le bloc
-# CLAUDE.md, `pluginBlock`, et ce qu'il faut en faire pour que le fichier de
+# du plugin, `pluginBlock`, et ce qu'il faut en faire pour que le fichier de
 # consignes soit AGENTS.md, que CLAUDE.md importe. `file`, le fichier de consignes
 # une fois le déplacement fait ; pour chacun des deux, `files`, [{file, range: {start, end}}],
 # AGENTS.md d'abord, et `action` : `none` (dans AGENTS.md seul, ou nulle part),
 # `move` (dans CLAUDE.md seul), `replace` (Matt dans les deux : celui de
-# CLAUDE.md remplace l'autre), `remove` (le bloc CLAUDE.md dans les deux : celui
+# CLAUDE.md remplace l'autre), `remove` (le bloc du plugin dans les deux : celui
 # de CLAUDE.md est retiré) ; `import`, `add` quand CLAUDE.md doit gagner la ligne
 # `@AGENTS.md`, sinon `none`.
 #
@@ -40,11 +40,11 @@
 # choisit une fois, à l'entrée. Le texte que porte le plugin qui tourne, lui, se
 # lit dans ses fichiers.
 #
-# Chaque source de consignes (le bloc CLAUDE.md, les sections taguées de chaque
+# Chaque source de consignes (le bloc du plugin, les sections taguées de chaque
 # fichier de Matt, chaque fichier de consignes entier) ou de déclaration (grids.md) se classe par
 # `classify_source`, qui prend son fichier dans le projet, son fichier dans le
 # plugin, et les deux filtres jq qui tirent ses consignes de l'un et de l'autre.
-# Toutes partent de la ligne Setup version du bloc CLAUDE.md, et lisent
+# Toutes partent de la ligne Setup version du bloc du plugin, et lisent
 # l'historique quand le projet a ce bloc ou une consigne de la source.
 
 set -euo pipefail
@@ -106,12 +106,12 @@ def heading_span($title):
     ([range($h + 1; $n) | select(($F[.] | not) and (($L[.] | level) as $v | $v >= 1 and $v <= 2))] | first // $n) as $e
     | {start: $h, end: ([range($h; $e) | select($L[.] | blank | not)] | last), next: $e} end;
 
-# Le bloc CLAUDE.md dans un fichier : ses consignes, lignes puis sections,
+# Le bloc du plugin dans un fichier : ses consignes, lignes puis sections,
 # leurs plages (indices à partir de 0), et les lignes après lesquelles on
 # ajoute. Une ligne est un paragraphe ouvert par son libellé ; une section, un
 # titre ### et ce qui suit, jusqu au titre de niveau 3 ou moins suivant, hors
 # bloc de code.
-def claude_md_block:
+def plugin_block:
   . as $L | ($L | fenced) as $F | heading_span("## charlouze-skills") as $b
   | if $b == null then {found: false, instructions: []} else
     $b.start as $h | $b.next as $e
@@ -144,11 +144,11 @@ def fenced_body_after($t; $file):
   | if $c == null then error($file + ": unclosed code fence at line \($o + 1)") else $L[$o + 1:$c] end;
 
 # Le bloc que porte le gabarit : le bloc de code sous "## The block".
-def template_claude_md_block:
+def template_plugin_block:
   . as $L
   | ([range(0; length) | select($L[.] == "## The block")] | first) as $t
   | if $t == null then error("claude-md-block.md: no \"## The block\" heading") else . end
-  | fenced_body_after($t; "claude-md-block.md") | claude_md_block;
+  | fenced_body_after($t; "claude-md-block.md") | plugin_block;
 
 # Un fichier entier, une seule consigne ou déclaration, sans nom ; vide, il n en porte pas :
 # c est ainsi qu un commit qui le supprime le donne.
@@ -195,7 +195,7 @@ git_commits() { # dépôt commit chemin
 # Le projet, lu dans son dépôt : seulement quand une consigne y a été retouchée ou
 # retirée. Un commit qui supprime le fichier le donne vide. Le chemin
 # `$instructions_sentinel` est le fichier de consignes, que la ligne de commits suit
-# d'un fichier à l'autre : à chaque commit, AGENTS.md quand il porte le bloc CLAUDE.md, sinon CLAUDE.md. Le bloc CLAUDE.md
+# d'un fichier à l'autre : à chaque commit, AGENTS.md quand il porte le bloc du plugin, sinon CLAUDE.md. Le bloc du plugin
 # déplacé garde ainsi ses retouches, et son déplacement n'en est pas une.
 # Sa règle n'est pas celle d'`instructions_file` : il ne lit que le bloc du
 # plugin, qu'un AGENTS.md sans bloc ne porte pas.
@@ -428,9 +428,9 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
   echo '[]' >"$work/versions.json"
   echo '[]' >"$work/history.json"
 
-  # Un projet sans bloc CLAUDE.md ni consigne de cette source n'a rien à comparer :
+  # Un projet sans bloc du plugin ni consigne de cette source n'a rien à comparer :
   # pas d'historique. Les fichiers de Matt sans section taguée n'en demandent pas.
-  if [ "$claude_md_block_found" = true ] || [ "$(j '.instructions | length > 0' "$work/project.json")" = true ]; then
+  if [ "$plugin_block_found" = true ] || [ "$(j '.instructions | length > 0' "$work/project.json")" = true ]; then
     resolve_head || unreadable "cannot resolve the plugin's commit"
     plugin_commits "$path" "$plugin_head" >"$work/log" || unreadable "cannot list the commits of $path"
     # Absent du plugin qui tourne, le fichier a été supprimé par son dernier commit.
@@ -484,7 +484,7 @@ classify_source() { # fichier-projet chemin-plugin filtre-plugin filtre-projet
 
 # --- Les sources ----------------------------------------------------------------
 
-# La section de Matt, le bloc CLAUDE.md et l'import de chaque fichier où le projet
+# La section de Matt, le bloc du plugin et l'import de chaque fichier où le projet
 # peut tenir ses consignes.
 for name in CLAUDE AGENTS; do
   if [ -f "$project/$name.md" ]; then
@@ -504,7 +504,7 @@ instructions_file=$(j -nr --slurpfile a "$work/AGENTS.json" --slurpfile c "$work
   | if $a.pluginBlock != null then "AGENTS.md" elif $c.pluginBlock != null then "CLAUDE.md"
     elif $a.agentSkills != null then "AGENTS.md" else "CLAUDE.md" end')
 
-# Le placement de la section de Matt et du bloc CLAUDE.md ; Matt présent quelque part, le fichier de consignes
+# Le placement de la section de Matt et du bloc du plugin ; Matt présent quelque part, le fichier de consignes
 # sera AGENTS.md.
 placement=$(j -nc --slurpfile a "$work/AGENTS.json" --slurpfile c "$work/CLAUDE.json" --arg file "$instructions_file" '
   $a[0] as $a | $c[0] as $c
@@ -516,17 +516,17 @@ placement=$(j -nc --slurpfile a "$work/AGENTS.json" --slurpfile c "$work/CLAUDE.
   | {file: $file, agentSkills: place("agentSkills"; "replace"), pluginBlock: place("pluginBlock"; "remove"),
      import: (if $file == "AGENTS.md" and ($c.imports | not) then "add" else "none" end)}')
 
-claude_md_block_found=false
+plugin_block_found=false
 setup_version=""
 if [ -f "$project/$instructions_file" ]; then
-  parse claude_md_block <"$project/$instructions_file" >"$work/block.json"
-  claude_md_block_found=$(j '.found' "$work/block.json")
+  parse plugin_block <"$project/$instructions_file" >"$work/block.json"
+  plugin_block_found=$(j '.found' "$work/block.json")
   setup_version=$(j -r '.setupVersion // ""' "$work/block.json")
 fi
 
 setup_dir=skills/setup-charlouze-skills
 {
-  classify_source "$instructions_file" $setup_dir/claude-md-block.md template_claude_md_block claude_md_block
+  classify_source "$instructions_file" $setup_dir/claude-md-block.md template_plugin_block plugin_block
   for file in docs/agents/domain.md docs/agents/triage-labels.md; do
     classify_source $file $setup_dir/matt-files.md "matt_tagged(\"$file\")" tagged_sections
   done
