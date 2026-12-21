@@ -1,0 +1,5 @@
+interface:
+  display_name: "Adopt Context"
+  short_description: "Write the specs of existing contexts"
+policy:
+  allow_implicit_invocation: false

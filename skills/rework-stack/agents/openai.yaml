@@ -1,0 +1,5 @@
+interface:
+  display_name: "Rework Stack"
+  short_description: "Answer a review pass on a stack of PRs"
+policy:
+  allow_implicit_invocation: false

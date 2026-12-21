@@ -1,0 +1,5 @@
+interface:
+  display_name: "Finalize Stack"
+  short_description: "Fold fixups and rebase an approved stack"
+policy:
+  allow_implicit_invocation: false

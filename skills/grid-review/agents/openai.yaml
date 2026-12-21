@@ -1,0 +1,3 @@
+interface:
+  display_name: "Grid Review"
+  short_description: "Judge a draft or a diff by the project's grids"

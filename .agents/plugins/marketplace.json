@@ -1,0 +1,20 @@
+{
+  "name": "charlouze-skills",
+  "interface": {
+    "displayName": "Charlouze Skills"
+  },
+  "plugins": [
+    {
+      "name": "charlouze-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/charlouze/charlouze-skills.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
