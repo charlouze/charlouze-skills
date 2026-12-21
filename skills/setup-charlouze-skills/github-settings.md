@@ -4,7 +4,7 @@ The git history policy needs the GitHub repository to merge a stack as one merge
 
 `<owner>/<repo>` is the GitHub remote step 1 found, `origin` when several remotes point at `github.com`, and `<branch>` the repository's default branch, `.default_branch` of the first read below.
 
-Unlike a value in a file, a setting set otherwise is not the human's to keep: the policy does not hold without it. It is proposed again at each run, and the separate yes of step 4 leaves the human free to refuse it each time.
+Unlike a value in a file, a setting set otherwise is not the human's to keep: the policy does not hold without it. It is proposed again at each run, and the separate yes of step 5 leaves the human free to refuse it each time.
 
 ## The settings
 

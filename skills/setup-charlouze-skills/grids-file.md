@@ -4,7 +4,7 @@
 
 ## Planning the change
 
-It is a declaration, yet it follows the default while it is identical to it. Plan it by the classification script's entry (step 3) whose `file` is `docs/agents/grids.md`, of kind `declaration`, by its `action`:
+It is a declaration, yet it follows the default while it is identical to it. Plan it by the classification script's entry (step 4) whose `file` is `docs/agents/grids.md`, of kind `declaration`, by its `action`:
 
 - `add`, no `docs/agents/grids.md`: plan it with the content of [default-grids.md](../grid-review/default-grids.md), copied exactly.
 - `none`: nothing.

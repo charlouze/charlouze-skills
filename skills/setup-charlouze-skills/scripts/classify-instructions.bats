@@ -41,12 +41,12 @@ setup() {
   project_commit "Set up Matt"
 }
 
-# Une version du plugin : le gabarit du bloc CLAUDE.md, le bloc sur l'entrée.
+# Une version du plugin : le gabarit du bloc du plugin, le bloc sur l'entrée.
 # Rend son commit.
 plugin_version() { # message
   mkdir -p "$PLUGIN/$(dirname "$TEMPLATE")"
   {
-    printf '# The CLAUDE.md block\n\nIntro.\n\n## The block\n\n```markdown\n'
+    printf '# The plugin block\n\nIntro.\n\n## The block\n\n```markdown\n'
     cat
     printf '```\n\n## Planning the change\n\n- Rules.\n'
   } >"$PLUGIN/$TEMPLATE"
@@ -57,7 +57,7 @@ plugin_version() { # message
 
 publish() { git -C "$PLUGIN" push --quiet origin main; }
 
-# Le bloc CLAUDE.md du projet, sur l'entrée, après la section de Matt.
+# Le bloc du plugin du projet, sur l'entrée, après la section de Matt.
 project_block() { # message
   { printf '# Project\n\n## Agent skills\n\nMatt.\n\n'; cat; } >"$PROJECT/CLAUDE.md"
   project_commit "$1"
@@ -534,7 +534,7 @@ grids_file_entry() { out "[.entries[] | select(.file == \"docs/agents/grids.md\"
   assert_eq "" "$output" "output"
   [[ "$stderr" == *'claude-md-block.md: no "## The block" heading'* ]] || { echo "stderr: $stderr"; false; }
 
-  printf '# The CLAUDE.md block\n\n## The block\n\n```markdown\n## charlouze-skills\n' >"$PLUGIN/$TEMPLATE"
+  printf '# The plugin block\n\n## The block\n\n```markdown\n## charlouze-skills\n' >"$PLUGIN/$TEMPLATE"
   run --separate-stderr bash "$SCRIPT" "$PROJECT" "$PLUGIN"
   [[ "$stderr" == *"claude-md-block.md: unclosed code fence at line 5"* ]] || { echo "stderr: $stderr"; false; }
 }
@@ -746,7 +746,7 @@ file_entry() { # fichier filtre
   assert_eq '"edited-obsolete"' "$(file_entry "$CHANGE_SPEC_FILE" .state)" "edited change spec"
 }
 
-@test "a project with instructions but no CLAUDE.md block still needs the history; Matt's files without tagged sections do not" {
+@test "a project with instructions but no plugin block still needs the history; Matt's files without tagged sections do not" {
   plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
   matt_version "Matt one" "$DOMAIN|Glossary format|Glossary one." >/dev/null
   files_version "Files one" "change-spec.md|Spec one." "git-history.md|History one." >/dev/null
@@ -790,7 +790,7 @@ file_entry() { # fichier filtre
   assert_eq '"current"' "$(file_entry "$GIT_HISTORY_FILE" .state)" "git history"
 }
 
-# --- Le placement de la section de Matt et du bloc CLAUDE.md ----------------------------------------------------
+# --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
 move_to_agents_md() { # message
@@ -799,7 +799,7 @@ move_to_agents_md() { # message
   project_commit "$1"
 }
 
-# Le placement de la section de Matt ou du bloc CLAUDE.md : [action, [[fichier, début, fin]...]].
+# Le placement de la section de Matt ou du bloc du plugin : [action, [[fichier, début, fin]...]].
 placed() { out ".placement.$1 | [.action, [.files[] | [.file, .range.start, .range.end]]]"; }
 
 @test "with everything in CLAUDE.md and no AGENTS.md, Matt's block and the plugin block move to AGENTS.md, which CLAUDE.md must import" {
@@ -886,7 +886,7 @@ placed() { out ".placement.$1 | [.action, [.files[] | [.file, .range.start, .ran
   sed -i -e 's/Grids: one./Grids: mine./' "$PROJECT/CLAUDE.md"
   project_commit "Edit grids"
   edit=$(git -C "$PROJECT" rev-parse HEAD)
-  # La section de Matt et le bloc CLAUDE.md arrivent dans un AGENTS.md qui existait : git ne les suit pas d'un fichier à l'autre.
+  # La section de Matt et le bloc du plugin arrivent dans un AGENTS.md qui existait : git ne les suit pas d'un fichier à l'autre.
   sed -n '2,$p' "$PROJECT/CLAUDE.md" >>"$PROJECT/AGENTS.md"
   echo '@AGENTS.md' >"$PROJECT/CLAUDE.md"
   project_commit "Move the blocks to AGENTS.md"
@@ -895,4 +895,19 @@ placed() { out ".placement.$1 | [.action, [.files[] | [.file, .range.start, .ran
   assert_eq 0 "$status" "status"
   assert_eq '[["Grids","edited-stale",["'"$edit"'"]],["Slicing","stale",[]],["Triage","current",[]]]' \
     "$(out '[.entries[] | select(.file == "AGENTS.md") | [.name, .state, [.projectCommits[].sha]]]')" "states"
+}
+
+@test "with Matt's block in AGENTS.md and the plugin block left in CLAUDE.md, the entries read CLAUDE.md, where the block is" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  # La section de Matt a seule quitté CLAUDE.md : le déplacement du bloc du plugin a été refusé.
+  printf '## Agent skills\n\nMatt.\n' >"$PROJECT/AGENTS.md"
+  sed -i -e '3,6d' "$PROJECT/CLAUDE.md"
+  project_commit "Matt in AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["move",[["CLAUDE.md",3,17]]]' "$(placed pluginBlock)" "plugin block"
+  assert_eq '["CLAUDE.md","current"]' "$(entry Grids '[.file, .state]')" "the entries read the plugin block where it is"
 }

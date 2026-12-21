@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Finalize stack
 
-A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. During review nothing was rewritten: corrections went in as `fixup!` or `amend!` commits and spread up by merges, as the project's git history policy says (`docs/agents/git-history.md`, which the `Git history` line of `CLAUDE.md` points at). **Finalization**, once every layer is approved, folds each correction into the commit it targets and never changes a layer's diff: GitHub keeps an approval when the diff is unchanged. It stops at the hand-back: the human merges.
+A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. During review nothing was rewritten: corrections went in as `fixup!` or `amend!` commits and spread up by merges, as the project's git history policy says (`docs/agents/git-history.md`, which the `Git history` line of the plugin block, in your instructions, points at). **Finalization**, once every layer is approved, folds each correction into the commit it targets and never changes a layer's diff: GitHub keeps an approval when the diff is unchanged. It stops at the hand-back: the human merges.
 
 Run `git`, `gh` and the scripts as your instructions say, through the identity wrapper they give, if any: the scripts have no identity of their own, and act under that of whatever runs them. Write titles and bodies in the project's documents language.
 

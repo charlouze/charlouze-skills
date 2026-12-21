@@ -1,6 +1,6 @@
-# The CLAUDE.md block
+# The plugin block
 
-The plugin's instructions live in one block of the instructions file (the file holding `## Agent skills`, `CLAUDE.md` or `AGENTS.md`). The plugin owns the block; the human may still edit its instructions, and an edited instruction holds until the human settles it.
+The plugin's instructions live in the plugin block, in the instructions file, the one the classification script reads (step 4). The plugin owns the block; the human may still edit its instructions, and an edited instruction holds until the human settles it.
 
 ## The block
 
@@ -198,7 +198,7 @@ What each one is for:
 
 ## Planning the change
 
-Plan it by the entries of the classification script (step 3) whose `file` is the instructions file: the script alone tells where an instruction starts and ends, and what to do with it. Every instruction of the block has its entry; `Language of produced documents`, `Setup version` and the sections the plugin never carried, the human's own, have none and stay as they are.
+Plan it by the entries of the classification script (step 4) whose `file` is the instructions file: the script alone tells where an instruction starts and ends, and what to do with it. Every instruction of the block has its entry; `Language of produced documents`, `Setup version` and the sections the plugin never carried, the human's own, have none and stay as they are.
 
 - **No `## charlouze-skills` heading in the file**: plan the whole block, placed right after the `## Agent skills` section: after its last line, before the next `#` or `##` heading, or at the end of the file. One blank line separates it from its neighbours. Its `Setup version` line takes the script's `setupVersion`; with none, leave the line out.
 - **The heading exists**: keep the block where it is, and plan each entry by its `action`:
@@ -207,7 +207,7 @@ Plan it by the entries of the classification script (step 3) whose `file` is the
   - `add`: insert its plugin text after the line `after`, with one blank line before it; entries with the same `after` go in the order of the entries;
   - `remove`: delete the lines of its `range`, and the blank line before them;
   - `keep`: nothing; list it under **Kept** by its label or heading, with the commit of its edit or removal as the report says, and "the plugin's text" as the value this setup would have written, never its content;
-  - `ask`: an instruction to settle, asked on its own at step 4; the answer writes as `update` (the merge or the plugin's version), `add` (put back), `remove`, or nothing (the project's version, which goes under **Kept**).
+  - `ask`: an instruction to settle, asked on its own at step 5; the answer writes as `update` (the merge or the plugin's version), `add` (put back), `remove`, or nothing (the project's version, which goes under **Kept**).
 
   Every line number is the file's as it stands: apply the entries from the bottom of the file up, so that no write moves the lines of another.
 - **`Language of produced documents`**: a present line keeps its value, and its question is not asked. A missing one goes after the block's last line, before `Setup version` and the first section.

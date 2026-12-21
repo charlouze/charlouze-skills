@@ -6,7 +6,7 @@ A **tagged section** is a `##` section whose first non-blank line after the head
 
 ## Planning the change
 
-The table below says which file each section below goes to. The classification script (step 3) reads it to list the tagged sections, in every version of the plugin, so its format is frozen: each row names its file in backticks in its first cell and links its section by its heading, `[<heading>](#…)`, and each linked section has its `## <heading>` below, its text in the first code fence under it; a link without its section stops the script. The script gives one entry per tagged section, whose `file` is `docs/agents/domain.md` or `docs/agents/triage-labels.md`. Plan each entry by its `action`, as [the CLAUDE.md block](claude-md-block.md#planning-the-change) plans its entries: the plugin text is the content of the matching section below, as it stands between the outer fences. A tagged section the plugin never carried, the human's own, has no entry and stays as it is.
+The table below says which file each section below goes to. The classification script (step 4) reads it to list the tagged sections, in every version of the plugin, so its format is frozen: each row names its file in backticks in its first cell and links its section by its heading, `[<heading>](#…)`, and each linked section has its `## <heading>` below, its text in the first code fence under it; a link without its section stops the script. The script gives one entry per tagged section, whose `file` is `docs/agents/domain.md` or `docs/agents/triage-labels.md`. Plan each entry by its `action`, as [the plugin block](claude-md-block.md#planning-the-change) plans its entries: the plugin text is the content of the matching section below, as it stands between the outer fences. A tagged section the plugin never carried, the human's own, has no entry and stays as it is.
 
 | File | Change | Done when |
 |---|---|---|
@@ -14,7 +14,7 @@ The table below says which file each section below goes to. The classification s
 | `docs/agents/domain.md` | Append [Glossary format](#glossary-format) at the end of the file | it has a tagged `## Glossary format` section |
 | `docs/agents/domain.md` | Append [Context map](#context-map) at the end of the file, after the glossary format | it has a tagged `## Context map` section |
 | `docs/agents/triage-labels.md` | Append [Drift](#drift) at the end of the file | it has a tagged `## Drift` section |
-| The instructions file | Replace the line under `### Domain docs` with [Domain docs line](#domain-docs-line) | that line names `docs/contexts/` |
+| The instructions file, or the file holding `## Agent skills` when it does not | Replace the line under `### Domain docs` with [Domain docs line](#domain-docs-line) | that line names `docs/contexts/` |
 
 - **The layout is the one rewrite.** Matt's `## File structure` section and `### Domain docs` line are his template, not a value the human set: rewrite them whenever their row is not done. The `File structure` entry with the action `add` takes this rule, instead of being inserted after its line `after`; the `### Domain docs` line has no entry and plans by its row.
 - **A missing anchor.** `domain.md` without a `## File structure` section: append it before the tagged sections. A block without `### Domain docs`: add the heading and the line at the end of the `## Agent skills` block.
