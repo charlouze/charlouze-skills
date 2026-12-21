@@ -789,3 +789,110 @@ file_entry() { # fichier filtre
     "$(file_entry "$CHANGE_SPEC_FILE" '[.state, .action, .projectCommits, .range]')" "change spec"
   assert_eq '"current"' "$(file_entry "$GIT_HISTORY_FILE" .state)" "git history"
 }
+
+# --- Le placement de la section de Matt et du bloc CLAUDE.md ----------------------------------------------------
+
+# Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
+move_to_agents_md() { # message
+  git -C "$PROJECT" mv CLAUDE.md AGENTS.md
+  echo '@AGENTS.md' >"$PROJECT/CLAUDE.md"
+  project_commit "$1"
+}
+
+# Le placement de la section de Matt ou du bloc CLAUDE.md : [action, [[fichier, début, fin]...]].
+placed() { out ".placement.$1 | [.action, [.files[] | [.file, .range.start, .range.end]]]"; }
+
+@test "with everything in CLAUDE.md and no AGENTS.md, Matt's block and the plugin block move to AGENTS.md, which CLAUDE.md must import" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"AGENTS.md"' "$(out .placement.file)" "file once placed"
+  assert_eq '["move",[["CLAUDE.md",3,5]]]' "$(placed agentSkills)" "Matt's block"
+  assert_eq '["move",[["CLAUDE.md",7,21]]]' "$(placed pluginBlock)" "plugin block"
+  assert_eq '"add"' "$(out .placement.import)" "import"
+  assert_eq '"CLAUDE.md"' "$(entry Grids .file)" "the entries still read CLAUDE.md"
+}
+
+@test "with everything in AGENTS.md, imported by CLAUDE.md, nothing moves, and the entries read AGENTS.md" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  move_to_agents_md "Move to AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"AGENTS.md"' "$(out .placement.file)" "file"
+  assert_eq '["none",[["AGENTS.md",3,5]]]' "$(placed agentSkills)" "Matt's block"
+  assert_eq '["none",[["AGENTS.md",7,21]]]' "$(placed pluginBlock)" "plugin block"
+  assert_eq '"none"' "$(out .placement.import)" "import"
+  assert_eq '"AGENTS.md"' "$(entry Grids .file)" "AGENTS.md first, whatever CLAUDE.md holds"
+  assert_eq '["AGENTS.md","current"]' "$(entry Grids '[.file, .state]')" "entries"
+}
+
+@test "Matt's block in both files is replaced by the one of CLAUDE.md" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  move_to_agents_md "Move to AGENTS.md"
+  printf '@AGENTS.md\n\n## Agent skills\n\nMatt again.\n' >"$PROJECT/CLAUDE.md"
+  project_commit "Rerun Matt"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["replace",[["AGENTS.md",3,5],["CLAUDE.md",3,5]]]' "$(placed agentSkills)" "Matt's block"
+  assert_eq '["none",[["AGENTS.md",7,21]]]' "$(placed pluginBlock)" "plugin block"
+  assert_eq '"none"' "$(out .placement.import)" "import"
+  assert_eq '"AGENTS.md"' "$(entry Grids .file)" "AGENTS.md first, whatever CLAUDE.md holds"
+}
+
+@test "a plugin block in both files is removed from CLAUDE.md" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  v1_in_project "$v1"
+  git -C "$PROJECT" show HEAD:CLAUDE.md >"$ROOT/claude"
+  move_to_agents_md "Move to AGENTS.md"
+  sed -n '7,$p' "$ROOT/claude" >>"$PROJECT/CLAUDE.md"
+  project_commit "Paste the block back"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["none",[["AGENTS.md",3,5]]]' "$(placed agentSkills)" "Matt's block"
+  assert_eq '["remove",[["AGENTS.md",7,21],["CLAUDE.md",2,16]]]' "$(placed pluginBlock)" "plugin block"
+}
+
+@test "an AGENTS.md alone, without CLAUDE.md, stays, and CLAUDE.md must import it" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  publish
+  git -C "$PROJECT" mv CLAUDE.md AGENTS.md
+  project_commit "Matt in AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '"AGENTS.md"' "$(out .placement.file)" "file"
+  assert_eq '["none",[["AGENTS.md",3,5]]]' "$(placed agentSkills)" "Matt's block"
+  assert_eq '["none",[]]' "$(placed pluginBlock)" "no plugin block yet"
+  assert_eq '"add"' "$(out .placement.import)" "import"
+}
+
+@test "moved instructions keep their state: the move is no edit, and the edits made in CLAUDE.md keep their commits" {
+  v1=$(plugin_version "First" <<<"$V1_BLOCK")
+  v2=$(plugin_version "Second" <<<"$V2_BLOCK")
+  publish
+  printf '# Agents\n\nNotes for Codex.\n' >"$PROJECT/AGENTS.md"
+  v1_in_project "$v1"
+  sed -i -e 's/Grids: one./Grids: mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Edit grids"
+  edit=$(git -C "$PROJECT" rev-parse HEAD)
+  # La section de Matt et le bloc CLAUDE.md arrivent dans un AGENTS.md qui existait : git ne les suit pas d'un fichier à l'autre.
+  sed -n '2,$p' "$PROJECT/CLAUDE.md" >>"$PROJECT/AGENTS.md"
+  echo '@AGENTS.md' >"$PROJECT/CLAUDE.md"
+  project_commit "Move the blocks to AGENTS.md"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["Grids","edited-stale",["'"$edit"'"]],["Slicing","stale",[]],["Triage","current",[]]]' \
+    "$(out '[.entries[] | select(.file == "AGENTS.md") | [.name, .state, [.projectCommits[].sha]]]')" "states"
+}
