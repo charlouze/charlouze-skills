@@ -1,6 +1,6 @@
 # charlouze-skills
 
-Plugin de skills d'ingénierie pour Claude Code, qui se pose par-dessus [`mattpocock-skills`](https://github.com/mattpocock/skills) pour des projets produit et jeu vidéo. Il complète le flux de Matt par des consignes, sans le remplacer (voir [l'ADR 0004](docs/adr/0004-completer-matt-par-consignes.md)). Le dépôt est à la fois le plugin et sa marketplace.
+Plugin de skills d'ingénierie pour Claude Code et Codex, qui se pose par-dessus [`mattpocock-skills`](https://github.com/mattpocock/skills) pour des projets produit et jeu vidéo. Il complète le flux de Matt par des consignes, sans le remplacer (voir [l'ADR 0004](docs/adr/0004-completer-matt-par-consignes.md)). Le dépôt est à la fois le plugin et sa marketplace.
 
 ## Le flux
 
@@ -35,6 +35,8 @@ flowchart TD
 
 Forme arrondie : une étape de l'humain ; rectangle : une commande que l'humain lance et que l'agent mène. Pour les rectangles, trait pointillé : une skill de Matt que le plugin complète ; trait épais : une skill que le plugin ajoute ; trait fin : une skill de Matt telle quelle.
 
+Les commandes du flux s'écrivent ici sous leur forme Claude Code ; l'agent vous les donne dans la forme de son harnais ([consigne](skills/setup-charlouze-skills/claude-md-block.md)).
+
 - **`/grill-with-docs`**, quand le changement tient en une session (le cas par défaut) : la skill de Matt ; `domain-modeling`, qu'elle appelle, challenge les termes et propose les ADR, mais le grilling ne laisse rien d'écrit : il finit sur la liste des termes et des ADR tranchés, que `/to-spec` reprend ([consigne](skills/setup-charlouze-skills/claude-md-block.md)).
 - **`/wayfinder`**, quand il est trop gros pour une session et encore flou : la skill de Matt, dont la carte de décisions mène à la spec de changement ; ses grillings ne laissent rien d'écrit, et chaque ticket de grilling porte dans le commentaire qui le résout les termes et les ADR tranchés, que `/to-spec` reprend ([Matt](https://github.com/mattpocock/skills), [consigne](skills/setup-charlouze-skills/claude-md-block.md)).
 - **`/to-spec`** : les contextes touchés, l'écart en blocs, l'encart `ADRs` (le texte de chaque ADR nouvelle ou amendée), les risques et les grilles ([consigne](skills/setup-charlouze-skills/change-spec.md), [consigne des ADR](skills/setup-charlouze-skills/claude-md-block.md)).
@@ -68,6 +70,20 @@ Lancez-les dans un terminal à la racine du dépôt : `--scope project` inscrit 
 
 La première commande ne sert que si Claude Code ne connaît pas encore la marketplace de `mattpocock-skills`, dont le plugin dépend.
 
+<details>
+<summary>Codex</summary>
+
+```bash
+codex plugin marketplace add mattpocock/skills
+codex plugin marketplace add charlouze/charlouze-skills
+codex plugin add mattpocock-skills@mattpocock
+codex plugin add charlouze-skills@charlouze-skills
+```
+
+Codex installe les plugins pour l'utilisateur, et non par projet : installez `mattpocock-skills` vous-même, puisque le manifeste Codex du plugin ne déclare pas de dépendance. Une marketplace que Codex connaît déjà se passe de sa commande.
+
+</details>
+
 Puis, dans une session du projet : `/setup-matt-pocock-skills`, puis `/setup-charlouze-skills`. La mise en place montre chaque changement avant de l'écrire, ne commite rien, se relance sans risque et finit par ce qui reste à faire. Relancez-la pour recevoir une nouvelle version du plugin : elle met à jour les consignes que personne n'a retouchées et `docs/agents/grids.md` tant qu'il est identique à un ancien défaut, et tranche avec vous les consignes que vous avez retouchées.
 
 Le plugin n'a pas de version : chaque fusion sur `main` en fait une.
@@ -76,7 +92,7 @@ Le plugin n'a pas de version : chaque fusion sur `main` en fait une.
 
 | Skill | Ce qu'elle fait, ou ce que le plugin y change | Lancée par | Détail |
 |---|---|---|---|
-| `setup-charlouze-skills` | Prépare le dépôt : ses consignes, ses déclarations et ses réglages GitHub, dont `docs/agents/models.md`, le modèle et l'effort des subagents de grille et d'exploration. Avec le oui de l'humain, elle déplace le bloc de Matt et le bloc du plugin dans `AGENTS.md`, que `CLAUDE.md` importe, pour que Codex les lise aussi. Relancée pour recevoir une nouvelle version du plugin, elle met à jour les consignes que personne n'a retouchées, repérées par le commit du plugin qu'elle a écrit, et `grids.md` tant qu'il est identique à un ancien défaut ; elle tranche avec l'humain les consignes qu'il a retouchées. | l'humain | [skill](skills/setup-charlouze-skills/SKILL.md), [fichier des modèles](skills/setup-charlouze-skills/models-file.md), [fichier des grilles](skills/setup-charlouze-skills/grids-file.md), [placement des blocs](skills/setup-charlouze-skills/place-blocks.md), [ADR 0009](docs/adr/0009-mise-en-place-met-a-jour-ses-consignes.md), [ADR 0010](docs/adr/0010-consignes-dans-agents-md.md) |
+| `setup-charlouze-skills` | Prépare le dépôt : ses consignes, ses déclarations et ses réglages GitHub, dont `docs/agents/models.md`, le modèle et l'effort des subagents de grille et d'exploration. Avec le oui de l'humain, elle déplace le bloc de Matt et le bloc du plugin dans `AGENTS.md`, que `CLAUDE.md` importe, pour que Codex les lise aussi. Son rapport donne les commandes d'installation du harnais en cours, et le fichier de vos consignes personnelles où déclarer une identité GitHub propre à l'agent. Relancée pour recevoir une nouvelle version du plugin, elle met à jour les consignes que personne n'a retouchées, repérées par le commit du plugin qu'elle a écrit, et `grids.md` tant qu'il est identique à un ancien défaut ; elle tranche avec l'humain les consignes qu'il a retouchées. | l'humain | [skill](skills/setup-charlouze-skills/SKILL.md), [fichier des modèles](skills/setup-charlouze-skills/models-file.md), [fichier des grilles](skills/setup-charlouze-skills/grids-file.md), [placement des blocs](skills/setup-charlouze-skills/place-blocks.md), [ADR 0009](docs/adr/0009-mise-en-place-met-a-jour-ses-consignes.md), [ADR 0010](docs/adr/0010-consignes-dans-agents-md.md) |
 | `grid-review` | Juge par les grilles du projet un brouillon de spec de changement ou un diff, aux trois points d'accroche, et un brouillon d'adoption au point spec, avec le modèle que déclare le projet. Lit un diff fichier par fichier et dit ce qu'elle n'a pas lu ; sur le diff d'une pile, ne rend que les remarques qui méritent un commit et compte les autres. | `/to-spec`, `/adopt-context`, `code-review`, la revue de pile de `/implement-spec` ou `/implement` | [skill](skills/grid-review/SKILL.md), [ADR 0001](docs/adr/0001-grilles-axe-de-revue-separe.md), [ADR 0008](docs/adr/0008-grilles-jugent-la-pile-une-fois.md) |
 | `writing-functional-specs` | Donne la forme et les invariants d'une spec fonctionnelle. | `/to-spec`, `/adopt-context` | [skill](skills/writing-functional-specs/SKILL.md) |
 | `adopt-context` | Adopte des contextes d'un projet qui a déjà du code : leur spec fonctionnelle, leur glossaire et leur ligne de carte, puis une PR d'adoption et ses issues de dérive. | l'humain | [skill](skills/adopt-context/SKILL.md) |
