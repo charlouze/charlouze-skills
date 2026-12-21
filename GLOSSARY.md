@@ -200,6 +200,10 @@ _Avoid_ : modification, personnalisation
 Un choix du projet que le plugin lit : la langue des documents, les grilles, les zones réservées, les modèles des subagents.
 _Avoid_ : réglage (réservé aux réglages de Claude Code et de GitHub)
 
+**Harnais** (*Harness*) :
+L'outil qui fait tourner l'agent et charge le plugin : Claude Code ou Codex. Le flux marche sous l'un comme sous l'autre, pour un même projet.
+_Avoid_ : agent (le modèle qui travaille), client, IDE
+
 **Flag** (*Feature flag*) :
 Un interrupteur qui garde hors de portée des utilisateurs un comportement livré mais incomplet, jusqu'à son ticket de levée. Un changement dont chaque ticket tient seul n'en a pas.
 _Avoid_ : toggle, bascule

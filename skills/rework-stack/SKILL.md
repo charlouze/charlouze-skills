@@ -50,7 +50,7 @@ Done when you hold `pending`'s output, with at least one element.
 
 ### 3. Triage
 
-Launch one fresh subagent, with [triage.md](triage.md) as its brief and the path of `pending`'s output. It returns the **plan**, one line per element: its id, its link, the commented layer, the target layer, the faulty commit if any, and its task in one line. Keep the plan alone: leave the threads and diffs to the subagents.
+Launch one subagent with a fresh context, never forked from this conversation, with [triage.md](triage.md) as its brief and the path of `pending`'s output. It returns the **plan**, one line per element: its id, its link, the commented layer, the target layer, the faulty commit if any, and its task in one line. Keep the plan alone: leave the threads and diffs to the subagents.
 
 Check that every element of `pending` appears in the plan exactly once, and that each target layer is the commented layer or one below it.
 
@@ -64,7 +64,7 @@ Done when every element has its line, every target layer its class, and every ad
 
 Track each layer's state from here to the end: **pushed** (with its new head), **failed** (with its reason), **not taken** (with its reason), or **unchanged**.
 
-For each layer with tasks, all at once, launch one fresh subagent with [layer-work.md](layer-work.md) as its brief, and give it: the layer (PR number and URL, head and base branches, whether it is approved), its lines of the plan, the path of `pending`'s output, the reserved globs, whether you have a GitHub identity of your own, for an adoption layer its drift issues, and its working place:
+For each layer with tasks, all at once, launch one subagent with a fresh context, never forked from this conversation, with [layer-work.md](layer-work.md) as its brief, and give it: the layer (PR number and URL, head and base branches, whether it is approved), its lines of the plan, the path of `pending`'s output, the reserved globs, whether you have a GitHub identity of your own, for an adoption layer its drift issues, and its working place:
 
 - **A layer that is not reserved**: a worktree of its own, outside the main repository's working tree, on a local branch `rework/<head>` made from `origin/<head>`, the layer as it is pushed.
 - **A reserved layer**: the main repository, on the same `rework/<head>` branch, one reserved layer at a time, and only while the main repository has no changes. When the human chose to keep its changes, or it has changes by then, the layer is **not taken**.
