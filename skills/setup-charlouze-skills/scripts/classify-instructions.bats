@@ -984,6 +984,28 @@ Models: follow the file.}" >/dev/null
   assert_eq '["current","none"]' "$(file_entry docs/agents/subagent-models.md '[.state, .action]')" "file identical to the plugin's"
 }
 
+@test "a rerun on a project set up before the question rounds adds their file and their line, after Grids" {
+  v1=$(plugin_version "No question rounds" <<<"$V1_BLOCK")
+  plugin_version "Question rounds line" <<<"${V1_BLOCK/Grids: one./Grids: one.
+
+Question rounds: follow the file.}" >/dev/null
+  files_version "Question rounds file" "question-rounds.md|Frozen questions." >/dev/null
+  publish
+  v1_in_project "$v1"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["missing","add"]' "$(file_entry docs/agents/question-rounds.md '[.state, .action]')" "file absent"
+  assert_eq '["missing","add","Question rounds: follow the file."]' "$(entry 'Question rounds' '[.state, .action, .texts.plugin]')" "new line"
+  assert_eq "$(entry Grids '.range.end')" "$(entry 'Question rounds' .after)" "placed after Grids"
+
+  file_in_project docs/agents/question-rounds.md "Frozen questions."
+  project_commit "Add the file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry docs/agents/question-rounds.md '[.state, .action]')" "file identical to the plugin's"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
