@@ -88,7 +88,7 @@ When you run `/implement` with two or more ticket references, deliver those tick
 - **One implementer per ticket.** Each ticket is built by its own implementer subagent, launched with a fresh context, never forked from this conversation, which runs the whole layer cycle in its own worktree; you implement nothing in the session. A reserved ticket, one that touches a zone `docs/agents/run.md` declares, runs in the main repository instead, as ``Stacked delivery with `implement-spec` `` says. A stash set aside at launch is named after the run's ticket numbers, since there is no change spec to name it after.
 - **Launch.** The run's tickets are those the human names, whatever their label. Do not assign a ticket when it starts. Not taken, each with its reason, given in the documents language:
   - a closed ticket;
-  - a ticket whose parent is a change spec: reason "`/implement-spec`";
+  - a ticket whose parent carries the `change-spec` label: reason "`/implement-spec`";
   - a ticket that needs a change spec, because its fix would change a rule of a functional spec, a glossary or the context map, which only the blocks of a change spec change: reason "needs a change spec". A violation, whose fix brings the code back to its functional spec, is taken;
   - a ticket natively blocked by an open ticket outside the run, and the descendants of every ticket not taken.
 - **Exploration.** At launch, an exploration subagent, the optional step of `/implement-spec`, mandatory here, launched with a fresh context, never forked from this conversation, reads each ticket and the code it targets, and gives for each one the modules it will touch, what its fix needs, and whether it needs a change spec.
