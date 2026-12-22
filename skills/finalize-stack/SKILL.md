@@ -60,11 +60,11 @@ Done when the script says `pushed`.
 bash <this skill's directory>/scripts/closing-links.sh <bottom PR> … <top PR>
 ```
 
-Each layer closes the ticket its body names (`Closes #<ticket>`); the script writes again the body of a layer whose keyword GitHub has not read. The **change spec** is the parent of the layers' tickets: when every one of its sub-issues is closed already or closed by a layer, the script adds `Closes #<change spec>` to the top PR's body. It prints one line per PR, one for the change spec, then `linked` or `unlinked: #<PR> …`.
+Each layer closes the ticket its body names (`Closes #<ticket>`); the script writes again the body of a layer whose keyword GitHub has not read. The **parent** is the common parent of the layers' tickets, a change spec or a lot: when every one of its sub-issues is closed already or closed by a layer, the script adds `Closes #<parent>` to the top PR's body. It prints one line per PR, one for the parent, then `linked` or `unlinked: #<PR> …`.
 
 - **`#<PR>: no ticket`**: ask the human which ticket the layer closes, write `Closes #<ticket>` at the end of its body, then run the script again.
 - **`#<PR>: unlinked from …`**: GitHub still does not read the keyword. Give the human the line.
-- **`change spec #<n>: waits for …`**: the change spec stays open; note the tickets it waits for.
+- **`parent #<n>: waits for …`**: the parent stays open; note the tickets it waits for.
 
 Done when the script says `linked`.
 
@@ -79,6 +79,6 @@ Done when the top PR bears its title.
 Report to the human:
 
 - each finalized layer: PR, the ticket that `closing-links.sh` gave for it, number of commits, and the script's verdict;
-- the top's new title, the PRs whose body you edited, and whether the change spec closes with the stack or which tickets it waits for;
+- the top's new title, the PRs whose body you edited, and whether the parent closes with the stack or which tickets it waits for;
 - the local branches of the stack still point at their old commits: `git fetch`, then reset or delete them;
 - the merge command, for the human to run, always as a merge commit, in a `bash` block of its own, its PR number filled in: `gh stack merge <top PR> --merge` when the stack has two layers or more, `gh pr merge <PR> --merge` for a single PR, which `gh stack` does not know as a stack.

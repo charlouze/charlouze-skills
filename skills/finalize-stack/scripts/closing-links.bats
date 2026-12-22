@@ -14,7 +14,7 @@ setup() {
   fake_gh_setup
 }
 
-# Un ticket, ouvert par défaut, sous une spec de changement s'il en a une.
+# Un ticket, ouvert par défaut, sous un parent (une spec de changement ou un lot) s'il en a un.
 issue() { # numéro [parent] [état]
   world '.issues += [{number: $n, parent: $parent, state: $state}]' \
     --argjson n "$1" --argjson parent "${2:-null}" --arg state "${3:-open}"
@@ -38,7 +38,7 @@ links() { run bash "$SCRIPT" "$@"; }
   assert_eq "usage: closing-links.sh <bottom PR> … <top PR>" "$output" "output"
 }
 
-@test "a stack whose layers and top already close their tickets and change spec is linked, bodies untouched" {
+@test "a stack whose layers and top already close their tickets and parent is linked, bodies untouched" {
   issue 10
   issue 11 10
   issue 12 10
@@ -47,7 +47,7 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 0 "$status" "status"
-  assert_eq $'#1: closes #11\n#2: closes #10 #12\nchange spec #10: closed by #2\nlinked' "$output" "output"
+  assert_eq $'#1: closes #11\n#2: closes #10 #12\nparent #10: closed by #2\nlinked' "$output" "output"
   assert_eq $'Adds b\n\nCloses #12\n\nCloses #10' "$(body_of 2)" "top body"
 }
 
@@ -58,7 +58,7 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 1 "$status" "status"
-  assert_eq $'#1: closes #11\n#2: no ticket\nchange spec: none\nunlinked: #2' "$output" "output"
+  assert_eq $'#1: closes #11\n#2: no ticket\nparent: none\nunlinked: #2' "$output" "output"
 }
 
 @test "a Closes line GitHub has not read is rewritten, and GitHub then reads it" {
@@ -67,7 +67,7 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1
   assert_eq 0 "$status" "status"
-  assert_eq $'#1: closes #11\nchange spec: none\nlinked' "$output" "output"
+  assert_eq $'#1: closes #11\nparent: none\nlinked' "$output" "output"
   assert_eq '[11]' "$(links_of 1)" "links"
   assert_eq $'Adds a\n\nCloses #11' "$(body_of 1)" "body"
 }
@@ -79,10 +79,10 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 1 "$status" "status"
-  assert_eq $'#1: closes #11\n#2: unlinked from #99\nchange spec: none\nunlinked: #2' "$output" "output"
+  assert_eq $'#1: closes #11\n#2: unlinked from #99\nparent: none\nunlinked: #2' "$output" "output"
 }
 
-@test "tickets without a parent give no change spec" {
+@test "tickets without a parent give parent: none" {
   issue 11
   issue 12
   pr 1 'Closes #11' '[11]'
@@ -90,10 +90,10 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 0 "$status" "status"
-  assert_eq "change spec: none" "$(sed -n 3p <<<"$output")" "change spec line"
+  assert_eq "parent: none" "$(sed -n 3p <<<"$output")" "parent line"
 }
 
-@test "tickets under different parents give several change specs, and close none" {
+@test "tickets under different parents give several parents, and close none" {
   issue 11 10
   issue 21 20
   pr 1 'Closes #11' '[11]'
@@ -101,11 +101,11 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 0 "$status" "status"
-  assert_eq "change spec: several, #10 #20" "$(sed -n 3p <<<"$output")" "change spec line"
+  assert_eq "parent: several, #10 #20" "$(sed -n 3p <<<"$output")" "parent line"
   assert_eq 'Closes #21' "$(body_of 2)" "top body"
 }
 
-@test "a change spec with open sub-issues outside the stack waits for them, and the top does not close it" {
+@test "a parent with open sub-issues outside the stack waits for them, and the top does not close it" {
   issue 11 10
   issue 12 10
   issue 13 10
@@ -115,11 +115,11 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 0 "$status" "status"
-  assert_eq "change spec #10: waits for #13" "$(sed -n 3p <<<"$output")" "change spec line"
+  assert_eq "parent #10: waits for #13" "$(sed -n 3p <<<"$output")" "parent line"
   assert_eq '[12]' "$(links_of 2)" "top links"
 }
 
-@test "a change spec whose sub-issues the stack all covers is closed by the top, its body gaining Closes" {
+@test "a parent whose sub-issues the stack all covers is closed by the top, its body gaining Closes" {
   issue 11 10
   issue 12 10
   issue 13 10 closed
@@ -129,7 +129,7 @@ links() { run bash "$SCRIPT" "$@"; }
 
   links 1 2
   assert_eq 0 "$status" "status"
-  assert_eq $'#1: closes #11\n#2: closes #12\nchange spec #10: closed by #2\nlinked' "$output" "output"
+  assert_eq $'#1: closes #11\n#2: closes #12\nparent #10: closed by #2\nlinked' "$output" "output"
   assert_eq $'Adds b\n\nCloses #12\n\nCloses #10' "$(body_of 2)" "top body"
   assert_eq '[10,12]' "$(links_of 2)" "top links"
 }
