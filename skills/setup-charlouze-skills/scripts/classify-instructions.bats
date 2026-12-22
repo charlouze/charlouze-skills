@@ -4,7 +4,7 @@
 # GitHub, et un dépôt de projet, isolés de la configuration git du poste. Le
 # plugin installé, sans checkout, est servi par le `gh` simulé, qui lit le
 # remote nu : ni GitHub, ni réseau, ni modèle. Les tests ne vérifient que le
-# JSON et le code de sortie.
+# JSON et le code de sortie, sauf celui qui lit le script lui-même.
 #
 #   bats skills/setup-charlouze-skills/scripts/classify-instructions.bats
 
@@ -910,4 +910,12 @@ placed() { out ".placement.$1 | [.action, [.files[] | [.file, .range.start, .ran
   assert_eq 0 "$status" "status"
   assert_eq '["move",[["CLAUDE.md",3,17]]]' "$(placed pluginBlock)" "plugin block"
   assert_eq '["CLAUDE.md","current"]' "$(entry Grids '[.file, .state]')" "the entries read the plugin block where it is"
+}
+
+@test "the script classifies exactly the whole-file instructions that instruction-files.md lists" {
+  listed=$(sed -n 's/^- `docs\/agents\/\([a-z-]*\)\.md`.*/\1/p' "$BATS_TEST_DIRNAME/../instruction-files.md" | sort)
+  # Le tableau tient sur une ligne : un autre format le laisse vide, et le test échoue.
+  classified=$(sed -n 's/^file_instructions=(\(.*\))$/\1/p' "$SCRIPT" | tr ' ' '\n' | sort)
+  [ -n "$listed" ] && [ -n "$classified" ]
+  assert_eq "$listed" "$classified" "whole-file instructions"
 }
