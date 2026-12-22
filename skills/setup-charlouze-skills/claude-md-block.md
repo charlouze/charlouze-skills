@@ -19,7 +19,7 @@ Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.m
 
 Git history: tidy your commits freely until a branch's first push; after it, rewrite nothing (no `rebase`, `commit --amend` or `push --force`) until the whole stack is approved, and correct with `fixup!` or `amend!` commits, propagated by merge. Follow `docs/agents/git-history.md`.
 
-Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references, also follow `docs/agents/stacked-delivery.md`.
+Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/stacked-delivery.md`.
 
 Run: reserved zones declared in `docs/agents/run.md`, applied by `docs/agents/stacked-delivery.md`.
 
@@ -47,7 +47,7 @@ What each one is for:
 - **`Code review`** strengthens the Standards axis of every review, on the names the diff introduces or renames and on the ADRs, and joins the Grids axis to every review its caller does not ask for without grids: Matt's `code-review` is completed, never replaced, so that `/implement` and `/implement-spec` get both as they are. It names no caller: each instruction or skill that wants a review without grids says so.
 - **`Change spec`** points `/to-spec` at the instructions that complete it, which [instruction-files.md](instruction-files.md) plans.
 - **`Git history`** states the policy in short, so that no session rewrites a pushed branch, and points at the whole policy, which [instruction-files.md](instruction-files.md) plans.
-- **`Stacked delivery`** opens the stacked delivery of `/implement-spec`, and of `/implement` given two or more tickets. It needs the `gh stack` extension, which step 2 checks. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
+- **`Stacked delivery`** opens the stacked delivery of `/implement-spec`, and of `/implement` given two or more tickets or a lot. It needs the `gh stack` extension, which step 2 checks. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
 - **`Run`** points at the project's reserved zones, which [run-file.md](run-file.md) plans.
 - **`Slicing`** completes `/to-tickets` for a change spec written by the `Change spec` instructions. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
 - **`Triage`** has `/triage` triage on its own, without waiting for the human. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
