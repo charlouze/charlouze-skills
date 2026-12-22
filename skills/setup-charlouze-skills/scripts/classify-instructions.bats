@@ -873,6 +873,31 @@ Docs in specs.
   done
 }
 
+@test "the models rule moved from the block's Models line to its file: the file is added, then current; the old Models line, untouched, is updated without a question" {
+  local long="${V1_BLOCK/Grids: one./Grids: one.
+
+Models: the whole rule.}"
+  v1=$(plugin_version "Long Models line" <<<"$long")
+  plugin_version "Short Models line" <<<"${V1_BLOCK/Grids: one./Grids: one.
+
+Models: follow the file.}" >/dev/null
+  files_version "Models rule file" "subagent-models.md|The whole rule." >/dev/null
+  publish
+  sed -e 's/<language>/French/' -e "s/<commit>/$v1/" <<<"$long" | project_block "Set up the long line"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["missing","add"]' "$(file_entry docs/agents/subagent-models.md '[.state, .action]')" "file absent"
+  assert_eq '["stale","update"]' "$(entry Models '[.state, .action]')" "old Models line intact"
+  assert_eq '"Models: follow the file."' "$(entry Models .texts.plugin)" "plugin text"
+
+  file_in_project docs/agents/subagent-models.md "The whole rule."
+  project_commit "Add the file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry docs/agents/subagent-models.md '[.state, .action]')" "file identical to the plugin's"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
