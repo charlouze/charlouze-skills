@@ -38,7 +38,7 @@ Triage: whenever you run `/triage`, however the request is worded, also follow `
 
 Domain docs in change specs: during any grilling, whichever skill runs it, and whenever you run `/to-spec`, `/to-tickets` or `/implement-spec`, also follow `docs/agents/domain-docs.md`.
 
-Setup version: a819841a9fab2b408decc3952c084867d28f5dd2
+Setup version: fa77955158b34229dac124ccefc1b072f48e624e
 
 ## README
 
