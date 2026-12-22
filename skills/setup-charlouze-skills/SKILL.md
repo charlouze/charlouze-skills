@@ -1,6 +1,6 @@
 ---
 name: setup-charlouze-skills
-description: Prepare this repo for the charlouze-skills plugin, on top of Matt's setup: the plugin block, in your instructions, moved with Matt's to AGENTS.md, the project's plugin settings, the GitHub settings of the git history policy, and a report of what is left to do. Safe to rerun.
+description: Prepare this repo for the charlouze-skills plugin, on top of Matt's setup: the plugin block, in your instructions, moved with Matt's to AGENTS.md, the GitHub settings of the git history policy, and a report of what is left to do. Safe to rerun.
 argument-hint: "[documents language]"
 disable-model-invocation: true
 ---
@@ -68,7 +68,6 @@ Then read each file below and plan its change by it, in this order.
 - [instruction-files.md](instruction-files.md): the instructions that are a whole file of `docs/agents/`.
 - [run-file.md](run-file.md): the project's reserved zones, `docs/agents/run.md`.
 - [models-file.md](models-file.md): the model and effort of the project's grid and exploration subagents, `docs/agents/models.md`.
-- [project-settings.md](project-settings.md): the project's plugin settings, `.claude/settings.json`.
 - [github-settings.md](github-settings.md): the repository settings the git history policy needs, on GitHub.
 - [competing-flows.md](competing-flows.md): a removal or a rewording for each instruction of `CLAUDE.md` or `AGENTS.md` that contradicts the flow.
 
@@ -80,7 +79,7 @@ When step 4 planned no change, say the repo is already set up and go to step 7.
 
 Otherwise show every planned change, then ask for a yes on each part below, separately. An answer the human already gave stands; ask only what is still open.
 
-- **The plugin's changes**: the block, Matt's files, the grids file, the whole-file instructions, the run file, the models file and the settings, grouped by file: a unified diff for an existing file, the whole content for a new one. Under the diff of each instruction updated, added or removed, cite the plugin commits of its entry: short hash and title. One yes covers them all, including a yes the human gave with the command; the human may drop or amend any of them.
+- **The plugin's changes**: the block, Matt's files, the grids file, the whole-file instructions, the run file and the models file, grouped by file: a unified diff for an existing file, the whole content for a new one. Under the diff of each instruction updated, added or removed, cite the plugin commits of its entry: short hash and title. One yes covers them all, including a yes the human gave with the command; the human may drop or amend any of them.
 - **The GitHub settings**: the commands [github-settings.md](github-settings.md) planned, each with the settings it changes and what it changes beyond them. They change the repository for everyone, so only a yes given to them after they were shown applies them; the human may drop any of them.
 - **Each instruction to settle**, an entry whose action is `ask`, on its own. It is the human's edit, so only an answer given to this question after it was shown settles it. A yes given earlier, with the command or to the plugin's changes, leaves the instruction as it is.
   - **Edited, changed by the plugin since** (`edited-stale`): show the edit, as a unified diff from `texts.from` to `texts.project`, under it its `projectCommits`; the plugin's change, as a unified diff from `texts.from` to `texts.plugin`, under it its `commits`; and the merge in full, its `merge.text` with each conflict resolved by you and flagged as resolved by you, never left marked. Recommend one of the merge, the project's version and the plugin's, with your reason. The answer chosen replaces the lines of its `range`; the project's version writes nothing.
@@ -105,7 +104,6 @@ End on this report. Write each heading, and under it one line per item; write "n
 - **Written**: the move of the blocks to `AGENTS.md`, when step 3 wrote it; each file created or changed, with the instructions added, updated and removed, apart, and each GitHub setting applied. Say which commit the `Setup version` line moved to, or why it did not move: the plugin's changes had no yes, or the script gave no `setupVersion`.
 - **Kept**: each value and each edited instruction left as the human set it, and the value this setup would have written. An edited or removed instruction cites the commit of its edit, the last of its `projectCommits`: short hash and title, or "not committed yet" when it has none.
 - **Left to you**:
-  - Install the plugins for this project, since the project settings alone do not install `mattpocock-skills` (it lives outside its marketplace): in a terminal at the repo root, `claude plugin marketplace add charlouze/charlouze-skills` if that marketplace is unknown, then `claude plugin install charlouze-skills@charlouze-skills --scope project`, which pulls `mattpocock-skills` as a dependency; or the same through `/plugin` in a session. Then `/reload-plugins`. Each collaborator runs the install once. Under Codex, give Codex's commands instead: add Matt's marketplace, `mattpocock/skills`, and ours, `charlouze/charlouze-skills`, each if Codex does not know it yet, then install both plugins, `mattpocock-skills@mattpocock` first, since our Codex manifest declares no dependency, then `charlouze-skills@charlouze-skills`. Codex installs a plugin for the user, not for a project: the project's plugin settings stay Claude Code's.
   - `gh auth login`, when step 2 found `gh` disconnected or could not check it.
   - `gh extension install github/gh-stack`, when step 2 found the extension missing or could not check it: until then, `/implement-spec`, and `/implement` given several tickets, cannot link their stack.
   - When your instructions have you act on GitHub under the human's identity, offer the agent one of its own, as an option:
@@ -119,5 +117,4 @@ End on this report. Write each heading, and under it one line per item; write "n
   - Each contrary instruction still in `CLAUDE.md` or `AGENTS.md`, kept by the human or awaiting its yes: quote it, with its proposal written out again (the removal, or the reworded text), never a pointer to where step 5 showed it.
   - The move of the blocks to `AGENTS.md`, when step 3 found one to make and it had no yes: its diff written out again, and its reason, as [place-blocks.md](place-blocks.md) says.
   - Review, then commit the changed files. This setup never commits.
-- **Cloud sessions**: they do not install the plugins a repo declares; there, the flow is complete only through organisation (server-managed) settings.
 - **Next**: work as usual with Matt's flow; once you have reviewed a stack delivered by `/implement-spec`, or by `/implement` given several tickets, run `/rework-stack` to have your review comments answered. On a project that already has code, run `/adopt-context` to give its existing contexts their functional spec. A new context, its functional spec and its `context:<name>` label are created by the change that needs them, never by this setup. Rerun this setup after the plugin changes or after a rerun of `/setup-matt-pocock-skills`.
