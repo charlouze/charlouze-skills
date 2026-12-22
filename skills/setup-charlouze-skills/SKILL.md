@@ -38,7 +38,7 @@ Done when every prerequisite holds. **The instructions file**, for the next step
 Signals inform the report; they stop nothing and change no file.
 
 - **`gh`.** Run `gh auth status`. When it fails, or no shell is available to run it, the report asks for `gh auth login`: the plugin's skills write to GitHub through `gh`.
-- **`gh stack`.** Run `gh extension list`. When no line names `github/gh-stack`, or no shell is available to run it, the report asks for the extension: the block's ``Stacked delivery with `implement-spec` `` and ``Stacked delivery with `implement` `` sections link the stack through it. The rest of the plugin works without it.
+- **`gh stack`.** Run `gh extension list`. When no line names `github/gh-stack`, or no shell is available to run it, the report asks for the extension: `docs/agents/stacked-delivery.md` links the stack through it. The rest of the plugin works without it.
 - **Competing flow plugins.** Find each enabled plugin of a competing flow, by the "Competing flow plugins" section of [competing-flows.md](competing-flows.md).
 - **Missing grids.** Read the grids declaration that `grid-review` reads: `docs/agents/grids.md`, or [the default declaration](../grid-review/default-grids.md) when that file is missing. A declared grid is missing when none of your available skills bears its skill's short name, bare or after a `<plugin>:` prefix: `clean-code` is found as `clean-code` or as `code-craftsmanship:clean-code`. Note each missing grid's skill, and whether the default declaration names that skill too.
 

@@ -1,6 +1,6 @@
 # The run file
 
-`docs/agents/run.md` declares the project's **reserved zones**: the paths that only the main repository touches, the checkout the worktrees hang from, such as the Unity part of a game, whose editor is open there. The block's `Run` line points at it, and its ``Stacked delivery with `implement-spec` `` section says what a reserved zone changes for a ticket. The file holds the zones only, so that the rule stays in the block, which the plugin keeps up to date.
+`docs/agents/run.md` declares the project's **reserved zones**: the paths that only the main repository touches, the checkout the worktrees hang from, such as the Unity part of a game, whose editor is open there. The block's `Run` line points at it, and `docs/agents/stacked-delivery.md` says what a reserved zone changes for a ticket. The file holds the zones only, so that the rule stays in that instruction, which the plugin keeps up to date.
 
 ## The file
 

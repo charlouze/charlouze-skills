@@ -4,6 +4,7 @@ Some instructions are a whole file of `docs/agents/`, whose plugin text is the f
 
 - `docs/agents/change-spec.md`, [change-spec.md](change-spec.md): the instructions that complete `/to-spec`, the `Contexts`, `Spec delta` and `Risks` sections of a change spec, its flag by exception, the grids it goes through and the human's review of its blocks before publishing. The block's `Change spec` line points `/to-spec` at it.
 - `docs/agents/git-history.md`, [git-history.md](git-history.md): the project's git history policy. The block's `Git history` line points at it.
+- `docs/agents/stacked-delivery.md`, [stacked-delivery.md](stacked-delivery.md): the stacked delivery, of `/implement-spec` and of `/implement` given two or more tickets. The block's `Stacked delivery` line points at it, and its `Run` line names it.
 
 ## Planning the change
 

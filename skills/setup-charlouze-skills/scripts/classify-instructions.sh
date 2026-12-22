@@ -526,7 +526,7 @@ fi
 
 setup_dir=skills/setup-charlouze-skills
 # Les consignes-fichiers : docs/agents/<nom>.md, dont le texte est $setup_dir/<nom>.md.
-file_instructions=(change-spec git-history)
+file_instructions=(change-spec git-history stacked-delivery)
 {
   classify_source "$instructions_file" $setup_dir/claude-md-block.md template_plugin_block plugin_block
   for file in docs/agents/domain.md docs/agents/triage-labels.md; do
