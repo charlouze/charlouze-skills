@@ -189,7 +189,7 @@ Le fichier d'un projet que lisent les harnais, et qui porte le bloc `## Agent sk
 _Avoid_ : CLAUDE.md (seul), mémoire, prompt
 
 **Bloc du plugin** (*Plugin block*) :
-La partie du fichier de consignes que le plugin possède, sous le titre `## charlouze-skills` : ses lignes, dont la langue des documents et la version de la mise en place, et ses sections. La mise en place l'écrit et le tient à jour ; l'humain peut le retoucher.
+La partie du fichier de consignes que le plugin possède, sous le titre `## charlouze-skills` : ses lignes, dont la langue des documents et la version de la mise en place. Une ligne qui complète une skill par un long texte dit quand lire le fichier de `docs/agents/` qui le porte. La mise en place l'écrit et le tient à jour ; l'humain peut le retoucher.
 _Avoid_ : bloc `CLAUDE.md`, bloc (seul, réservé à l'écart)
 
 **Retouche** (*Edit*) :

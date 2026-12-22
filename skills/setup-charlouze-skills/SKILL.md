@@ -62,7 +62,7 @@ When step 3 wrote the move, run it again. It prints a JSON document: `setupVersi
 
 Then read each file below and plan its change by it, in this order.
 
-- [claude-md-block.md](claude-md-block.md): the plugin block in the instructions file, its lines and its sections.
+- [claude-md-block.md](claude-md-block.md): the plugin block in the instructions file, its lines.
 - [matt-files.md](matt-files.md): the plugin's tagged sections in Matt's `docs/agents/domain.md` and `triage-labels.md`, and the multi-context layout in `domain.md` and the instructions file.
 - [grids-file.md](grids-file.md): the project's declaration of its grids, `docs/agents/grids.md`.
 - [instruction-files.md](instruction-files.md): the instructions that are a whole file of `docs/agents/`.
