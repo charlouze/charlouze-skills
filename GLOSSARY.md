@@ -181,7 +181,7 @@ La passe qui prépare un dépôt pour le plugin : ses consignes, ses déclaratio
 _Avoid_ : onboarding, installation
 
 **Consigne** (*Instruction*) :
-Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne ou une section du bloc du plugin, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
+Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne du bloc du plugin, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git ou la livraison en pile. Le bloc qu'a écrit une ancienne version de la mise en place porte aussi des sections, que sa relance retire. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
 _Avoid_ : bloc (seul, réservé à l'écart ; le bloc du plugin est sa partie du fichier de consignes, qui porte des consignes et une déclaration), bloc `CLAUDE.md`, section (seul)
 
 **Fichier de consignes** (*Instructions file*) :

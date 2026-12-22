@@ -790,6 +790,39 @@ file_entry() { # fichier filtre
   assert_eq '"current"' "$(file_entry "$GIT_HISTORY_FILE" .state)" "git history"
 }
 
+STACKED_FILE=docs/agents/stacked-delivery.md
+
+@test "the stacked delivery moved from the block's sections to its file: the file is added, then current; the old section is removed when untouched, asked when edited" {
+  local sections="$V1_BLOCK
+### Stacked delivery with \`implement-spec\`
+
+Stack one.
+
+### Stacked delivery with \`implement\`
+
+Stack many.
+"
+  v1=$(plugin_version "Sections" <<<"$sections")
+  plugin_version "Lines only" <<<"$(sed -e 's/^Grids: one./Grids: one.\n\nStacked delivery: follow the file./' <<<"$V1_BLOCK")" >/dev/null
+  files_version "Stacked delivery file" "stacked-delivery.md|Stack one. Stack many." >/dev/null
+  publish
+  sed -e 's/<language>/French/' -e "s/<commit>/$v1/" <<<"$sections" | project_block "Set up the sections"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["missing","add"]' "$(file_entry "$STACKED_FILE" '[.state, .action]')" "file absent"
+  assert_eq '["obsolete","remove"]' "$(entry 'Stacked delivery with `implement-spec`' '[.state, .action]')" "intact section"
+  assert_eq '["missing","add"]' "$(entry 'Stacked delivery' '[.state, .action]')" "new line"
+
+  file_in_project "$STACKED_FILE" "Stack one. Stack many."
+  sed -i -e 's/^Stack one./Stack mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Add the file, edit the section"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry "$STACKED_FILE" '[.state, .action]')" "file identical to the plugin's"
+  assert_eq '["edited-obsolete","ask"]' "$(entry 'Stacked delivery with `implement-spec`' '[.state, .action]')" "edited section"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.

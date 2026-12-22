@@ -59,6 +59,6 @@ Done when the tests are green and every remark of the review is corrected or jus
   - when this layer was approved and gets a commit, that it loses its approval.
 - **The drift effects**, on an adoption layer: for each task that changes a rule of the spec, its element's id and each effect, as **Drift effects** describes it, or "none".
 - **Each back-reference**: for each task whose element sits on another layer, a short text for this layer's PR that links the element and the commit.
-- **The points of attention** of your added commits, as the ``Stacked delivery with `implement-spec` `` section of the instructions file defines them, decisions you took without the human included. Give an anchored point its file and its range at your tip; a free point has neither. Rank them all together, from the most to the least important, without a cap.
+- **The points of attention** of your added commits, as `docs/agents/stacked-delivery.md` defines them, decisions you took without the human included. Give an anchored point its file and its range at your tip; a free point has neither. Rank them all together, from the most to the least important, without a cap.
 - **The manual checks**: what the human checks by hand, what neither the tests nor the reviews prove.
 - Or **the failure**: its reason, and the last commit on `rework/<head>`.
