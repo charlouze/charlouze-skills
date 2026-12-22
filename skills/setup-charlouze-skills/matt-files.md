@@ -14,6 +14,7 @@ The table below says which file each section below goes to. The classification s
 | `docs/agents/domain.md` | Append [Glossary format](#glossary-format) at the end of the file | it has a tagged `## Glossary format` section |
 | `docs/agents/domain.md` | Append [Context map](#context-map) at the end of the file, after the glossary format | it has a tagged `## Context map` section |
 | `docs/agents/triage-labels.md` | Append [Drift](#drift) at the end of the file | it has a tagged `## Drift` section |
+| `docs/agents/triage-labels.md` | Append [Kinds](#kinds) at the end of the file, after the drift | it has a tagged `## Kinds` section |
 | The instructions file, or the file holding `## Agent skills` when it does not | Replace the line under `### Domain docs` with [Domain docs line](#domain-docs-line) | that line names `docs/contexts/` |
 
 - **The layout is the one rewrite.** Matt's `## File structure` section and `### Domain docs` line are his template, not a value the human set: rewrite them whenever their row is not done. The `File structure` entry with the action `add` takes this rule, instead of being inserted after its line `after`; the `### Domain docs` line has no entry and plans by its row.
@@ -126,6 +127,20 @@ A **drift** is code on `main` that contradicts its context's functional spec (a 
 - **The issue is the whole record**, kept in no other file. Its labels are ones the project already has, such as the triage role, `bug` or `enhancement`, plus `context:<context>`.
 - **`context:<context>` exists from the context's birth**: the change that creates a context creates its label.
 ````
+
+## Kinds
+
+```markdown
+## Kinds
+
+<!-- charlouze-skills -->
+
+These labels mark a parent ticket, beside its state and its category. Unlike the roles above, their strings are fixed: the plugin creates them itself.
+
+- **`change-spec`**: a change spec, published by `/to-spec`; `/to-tickets` draws its sub-tickets from it.
+
+A sub-ticket carries none of these labels.
+```
 
 ## Domain docs line
 
