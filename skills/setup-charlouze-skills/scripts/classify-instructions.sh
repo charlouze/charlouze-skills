@@ -125,7 +125,9 @@ def plugin_block:
         | {kind: "section", name: ($L[$s] | sub("^###[ \t]+"; "") | sub("[ \t]+$"; "")), start: $s,
            end: ([range($s; $ss[$i + 1] // $e) | select($L[.] | blank | not)] | last)}] as $secs
     | {found: true,
-       # Une ligne manquante va avant Setup version, la dernière ligne du bloc.
+       # La langue, sans entrée, précède toutes les autres dans le gabarit.
+       languageEnd: ([$lines[] | select(.name == "Language of produced documents") | .end] | first),
+       # Une ligne manquante qu aucune ligne présente ne précède dans le gabarit va avant Setup version, la dernière ligne du bloc.
        linesAfter: ([$lines[] | select(.name != "Setup version") | .end] | max // $h),
        sectionsAfter: ([$paras[].end] | max // $h),
        setupVersion: ([$lines[] | select(.name == "Setup version") | $L[.start] | sub("^Setup version:[ \t]*"; "") | sub("[ \t]+$"; "")] | first),
@@ -369,7 +371,9 @@ $running.instructions as $H | $project.instructions as $P | [$H[].name] as $hn |
      commits: since($c.k; $name), projectCommits: project_commits($name), merge: null,
      range: (if $p == null then null else {start: ($p.start + 1), end: ($p.end + 1)} end),
      after: (if $p != null or ($project.found | not) then null
-       elif $h.kind == "line" then $project.linesAfter + 1
+       # La ligne présente la plus proche avant elle dans le gabarit, et non la plus basse du projet, qui a pu les réordonner.
+       elif $h.kind == "line" then ([($hn | index($name)) as $at | $hn[:$at][] as $prev | $P[] | select(.name == $prev and .kind == "line") | .end] | last
+             // $project.languageEnd // $project.linesAfter) + 1
        else ([($hn | index($name)) as $at | $hn[:$at][] as $prev | $P[] | select(.name == $prev and .kind == $h.kind) | .end] | max
              // $project.sectionsAfter) + 1 end)}]}
 # L historique du projet sert aux retouches, et aux consignes absentes que le

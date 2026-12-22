@@ -377,6 +377,92 @@ Run: new.}")
   assert_eq '["add",["'"$v2"'"]]' "$(entry Middle '[.action, [.commits[].sha]]')" "middle"
 }
 
+# Un bloc de cinq consignes en ligne, dans l'ordre du gabarit.
+LINES_BLOCK='## charlouze-skills
+
+Language of produced documents: <language>
+
+Grids: one.
+
+History: one.
+
+Delivery: one.
+
+Run: one.
+
+Models: one.
+
+Setup version: <commit>
+'
+
+# Le projet mis en place sans les lignes nommées.
+lines_in_project_without() { # setup-version libellé...
+  local block=$LINES_BLOCK name
+  block=${block/<commit>/$1}
+  for name in "${@:2}"; do block=${block/"$name: one."$'\n\n'/}; done
+  project_block "Set up without ${*:2}" <<<"$block"
+}
+
+@test "a missing line goes after the present line that precedes it in the template, not after the last one" {
+  v1=$(plugin_version "First" <<<"$LINES_BLOCK")
+  publish
+  lines_in_project_without "$v1" Delivery
+
+  classify
+  assert_eq 0 "$status" "status"
+  # Le projet : 9 Language, 11 Grids, 13 History, 15 Run, 17 Models, 19 Setup version.
+  assert_eq '["missing",13]' "$(entry Delivery '[.state, .after]')" "after History, before Run"
+}
+
+@test "missing lines in a row share the same line after which they go, in the order of the template" {
+  v1=$(plugin_version "First" <<<"$LINES_BLOCK")
+  publish
+  lines_in_project_without "$v1" History Delivery
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["History",11],["Delivery",11]]' \
+    "$(out '[.entries[] | select(.state == "missing") | [.name, .after]]')" "both after Grids"
+}
+
+@test "a missing first instruction goes after the language line, which precedes it in the template" {
+  v1=$(plugin_version "First" <<<"$LINES_BLOCK")
+  publish
+  lines_in_project_without "$v1" Grids
+
+  classify
+  assert_eq 0 "$status" "status"
+  # Le projet : 9 Language, 11 History.
+  assert_eq '["missing",9]' "$(entry Grids '[.state, .after]')" "after Language"
+}
+
+@test "a missing line that no present line precedes in the template goes after the last line, before Setup version" {
+  v1=$(plugin_version "First" <<<"$LINES_BLOCK")
+  publish
+  lines_in_project_without "$v1" Grids
+  sed -i '/^Language/,+1d' "$PROJECT/CLAUDE.md"
+  project_commit "Remove the language"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # Le projet : 9 History, 11 Delivery, 13 Run, 15 Models, 17 Setup version.
+  assert_eq '["missing",15]' "$(entry Grids '[.state, .after]')" "after Models"
+}
+
+@test "a removed line goes back after the nearest line of the template, even when the project reordered its lines" {
+  v1=$(plugin_version "First" <<<"$LINES_BLOCK")
+  publish
+  lines_in_project_without "$v1"
+  # Grids passe sous Models, et Delivery est retirée.
+  sed -i -e '/^Grids/,+1d' -e '/^Delivery/,+1d' -e 's/^Setup version/Grids: one.\n\n&/' "$PROJECT/CLAUDE.md"
+  project_commit "Reorder and remove"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # 9 Language, 11 History, 13 Run, 15 Models, 17 Grids, 19 Setup version.
+  assert_eq '["removed",11]' "$(entry Delivery '[.state, .after]')" "after History, not after Grids"
+}
+
 @test "line endings, trailing spaces and blank lines around an instruction are no edit" {
   v1=$(plugin_version "First" <<<"$V1_BLOCK")
   publish
