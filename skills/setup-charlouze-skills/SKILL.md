@@ -65,8 +65,7 @@ Then read each file below and plan its change by it, in this order.
 - [claude-md-block.md](claude-md-block.md): the plugin block in the instructions file, its lines and its sections.
 - [matt-files.md](matt-files.md): the plugin's tagged sections in Matt's `docs/agents/domain.md` and `triage-labels.md`, and the multi-context layout in `domain.md` and the instructions file.
 - [grids-file.md](grids-file.md): the project's declaration of its grids, `docs/agents/grids.md`.
-- [change-spec-file.md](change-spec-file.md): the instructions that complete `/to-spec`, `docs/agents/change-spec.md`.
-- [git-history-file.md](git-history-file.md): the project's git history policy, `docs/agents/git-history.md`.
+- [instruction-files.md](instruction-files.md): the instructions that are a whole file of `docs/agents/`.
 - [run-file.md](run-file.md): the project's reserved zones, `docs/agents/run.md`.
 - [models-file.md](models-file.md): the model and effort of the project's grid and exploration subagents, `docs/agents/models.md`.
 - [project-settings.md](project-settings.md): the project's plugin settings, `.claude/settings.json`.
@@ -81,7 +80,7 @@ When step 4 planned no change, say the repo is already set up and go to step 7.
 
 Otherwise show every planned change, then ask for a yes on each part below, separately. An answer the human already gave stands; ask only what is still open.
 
-- **The plugin's changes**: the block, Matt's files, the grids file, the change spec file, the git history file, the run file, the models file and the settings, grouped by file: a unified diff for an existing file, the whole content for a new one. Under the diff of each instruction updated, added or removed, cite the plugin commits of its entry: short hash and title. One yes covers them all, including a yes the human gave with the command; the human may drop or amend any of them.
+- **The plugin's changes**: the block, Matt's files, the grids file, the whole-file instructions, the run file, the models file and the settings, grouped by file: a unified diff for an existing file, the whole content for a new one. Under the diff of each instruction updated, added or removed, cite the plugin commits of its entry: short hash and title. One yes covers them all, including a yes the human gave with the command; the human may drop or amend any of them.
 - **The GitHub settings**: the commands [github-settings.md](github-settings.md) planned, each with the settings it changes and what it changes beyond them. They change the repository for everyone, so only a yes given to them after they were shown applies them; the human may drop any of them.
 - **Each instruction to settle**, an entry whose action is `ask`, on its own. It is the human's edit, so only an answer given to this question after it was shown settles it. A yes given earlier, with the command or to the plugin's changes, leaves the instruction as it is.
   - **Edited, changed by the plugin since** (`edited-stale`): show the edit, as a unified diff from `texts.from` to `texts.project`, under it its `projectCommits`; the plugin's change, as a unified diff from `texts.from` to `texts.plugin`, under it its `commits`; and the merge in full, its `merge.text` with each conflict resolved by you and flagged as resolved by you, never left marked. Recommend one of the merge, the project's version and the plugin's, with your reason. The answer chosen replaces the lines of its `range`; the project's version writes nothing.
