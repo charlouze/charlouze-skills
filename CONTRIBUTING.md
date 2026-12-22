@@ -2,7 +2,7 @@
 
 ## Développer le plugin
 
-Les sessions ordinaires de ce dépôt utilisent le plugin de `main`, que déclare `.claude/settings.json`. Pour essayer une skill sans la publier, lancer Claude Code sur le worktree où elle se développe :
+Les sessions ordinaires de ce dépôt utilisent le plugin de `main`, installé en portée utilisateur (`claude plugin install charlouze-skills@charlouze-skills`) : le dépôt ne le déclare pas, car une installation en portée projet garderait sa propre version, une par worktree. Pour essayer une skill sans la publier, lancer Claude Code sur le worktree où elle se développe :
 
 ```bash
 claude --plugin-dir <chemin du worktree>
