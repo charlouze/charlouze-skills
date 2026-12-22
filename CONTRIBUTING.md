@@ -35,12 +35,19 @@ La CI lance aussi la vérification des manifestes, `.github/manifests.sh`, depui
 bash .github/manifests.sh
 ```
 
+La CI lance enfin le garde-fou de taille du bloc du plugin, `.github/plugin-block-size.sh`, depuis la racine du dépôt. Il mesure le premier bloc de code sous le titre `## The block` de `skills/setup-charlouze-skills/claude-md-block.md`, ses lignes sans ses clôtures, et échoue au-delà de 4 096 octets, en donnant la taille et le seuil : une nouvelle consigne longue va dans un fichier de `docs/agents/`, ou relève le seuil en le justifiant dans sa PR (ADR 0011). Pour vérifier en local :
+
+```bash
+bash .github/plugin-block-size.sh
+```
+
 Les scripts ont leurs propres tests, ordinaires, sans modèle ni GitHub, écrits pour [bats](https://bats-core.readthedocs.io/) :
 
 - ceux du script de finalisation, `skills/finalize-stack/scripts/finalize-stack.sh`, montent chacun un dépôt git local et son remote nu dans leur dossier temporaire, isolé de la configuration git du poste ;
 - ceux du script de classement des consignes de la mise en place, `skills/setup-charlouze-skills/scripts/classify-instructions.sh`, montent de même un dépôt de plugin, son remote nu et un dépôt de projet ; le plugin installé, sans checkout, y est servi par le `gh` simulé ci-dessous, qui lit l'historique dans le remote nu ;
 - ceux de la vérification des blocs de code, `.github/fence-languages.sh`, écrivent leurs fichiers Markdown dans leur dossier temporaire ; la CI, elle, lance cette vérification sur les fichiers Markdown du dépôt ;
 - ceux de la vérification des manifestes, `.github/manifests.sh`, montent un plugin factice dans leur dossier temporaire, deux skills dont une réservée à l'humain ; la CI, elle, lance cette vérification sur le dépôt ;
+- ceux du garde-fou de taille du bloc du plugin, `.github/plugin-block-size.sh`, écrivent un gabarit factice dans leur dossier temporaire ; la CI, elle, lance ce garde-fou sur le gabarit réel ;
 - ceux du script qui lit la pile, `scripts/stack.sh`, ceux du script de la reprise, `skills/rework-stack/scripts/rework-stack.sh`, ceux du script de la revue guidée, `skills/guided-review/scripts/guided-review.sh`, ceux de la bibliothèque que ces deux derniers chargent, `scripts/threads.sh`, la marque de l'agent et la lecture paginée des échanges d'une PR, et ceux du script qui vérifie les liens de fermeture d'une pile finalisée, `skills/finalize-stack/scripts/closing-links.sh`, préparent chacun un monde JSON que sert un `gh` simulé, `scripts/fake-gh/gh`, placé en tête du `PATH` : il garde ce qu'on lui poste, et aucun test n'atteint le vrai `gh`. Leurs aides communes vivent à côté de lui, dans `scripts/fake-gh/helpers.bash`.
 
 Le `package.json` de la racine fixe la version de bats ; il ne sert qu'au développement. Les tests demandent Node, et ce que demandent les scripts : `bash` (Git Bash sous Windows) ; `git` 2.41 ou plus récent pour la finalisation ; `jq` pour la vérification des manifestes, la lecture de la pile, la reprise, la revue guidée, les liens de fermeture et le classement des consignes. La CI ne les lance pas :

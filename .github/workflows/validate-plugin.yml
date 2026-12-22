@@ -45,3 +45,6 @@ jobs:
 
       - name: Fail on Codex manifests out of step with Claude Code's
         run: bash .github/manifests.sh
+
+      - name: Fail on a plugin block over 4 KiB
+        run: bash .github/plugin-block-size.sh
