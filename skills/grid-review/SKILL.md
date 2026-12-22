@@ -57,7 +57,7 @@ Done when every grid kept has its sort.
 
 ### 3. Launch the grids
 
-Launch one subagent per active grid, every call in one message so that they run in parallel, each with a fresh context, never forked from this conversation, with the model and effort that the `Models` line of the project's `## charlouze-skills` block gives the `Grid review` role. Each prompt holds:
+Launch one subagent per active grid, every call in one message so that they run in parallel, each with a fresh context, never forked from this conversation, with the model and effort that `docs/agents/subagent-models.md` gives the `Grid review` role. Each prompt holds:
 
 - the object:
   - a diff: its command or patch file, and the changed files in the grid's zone, the only ones to judge, with "Read the diff file by file (`git diff <fixed-point>...HEAD -- <file>`, or the patch file's part for that file), since a whole diff soon overflows a command's output. Take every line number from the file itself, not from the diff. Say which of these files, or which parts of them, you did not read.";
@@ -81,6 +81,6 @@ Under `## Grids` (`## Grids at <hook point>` for a draft), one `### <grid>` part
 - **Condition unmet**: "not launched: the <object> does not meet its condition, <the condition>."
 - **Missing**: "grid `<skill>` missing: install it, or drop it from the project's declaration."
 
-End with one line: the count of failed lines per grid; for a stack's diff, the count of remarks returned and of remarks dismissed per grid. Each grid stands on its own: rank nothing across grids. Then add the lines the `Models` line asks for: one quoting the models file's unreadable lines, if any, and one naming the model that ran when it was not the first of the `Grid review` list.
+End with one line: the count of failed lines per grid; for a stack's diff, the count of remarks returned and of remarks dismissed per grid. Each grid stands on its own: rank nothing across grids. Then add the lines `docs/agents/subagent-models.md` asks for: one quoting the models file's unreadable lines, if any, and one naming the model that ran when it was not the first of the `Grid review` list.
 
 Next to `code-review`, this report is the Grids axis: its own section beside `## Standards` and `## Spec`.

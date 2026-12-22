@@ -68,6 +68,7 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
   - the stack, by the link `gh stack link` prints (a single ticket's pull request, by its own link), and each layer: its ticket's title and its pull request's link;
   - each point of attention, with its layer;
   - each layer with many points of attention, beyond about five: its ticket was likely too big, or underspecified;
+  - the lines `docs/agents/subagent-models.md` asks of the end-of-run report;
   - for each grid of the stack review: the remarks fixed, those turned into points of attention, the number discarded, and what its subagent says it did not read;
   - the stopped tickets: each one's question and its draft layer's link;
   - each ticket not taken, with its reason, and its branch when it holds work;
