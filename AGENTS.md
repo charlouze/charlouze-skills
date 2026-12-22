@@ -30,7 +30,7 @@ Models: the model and effort of the subagent roles declared in `docs/agents/mode
 
 Commands: write each skill or plugin command you give the human in the form of the harness you run in. The plugin's texts give Claude Code's form (`/guided-review <PR>`, `claude plugin install …`, `/reload-plugins`): translate it when you run in another harness. `gh` and `git` commands stay as they are.
 
-Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references, also follow `docs/agents/stacked-delivery.md`.
+Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/stacked-delivery.md`.
 
 Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agents/slicing.md`.
 
@@ -38,7 +38,7 @@ Triage: whenever you run `/triage`, however the request is worded, also follow `
 
 Domain docs in change specs: during any grilling, whichever skill runs it, and whenever you run `/to-spec`, `/to-tickets` or `/implement-spec`, also follow `docs/agents/domain-docs.md`.
 
-Setup version: fa77955158b34229dac124ccefc1b072f48e624e
+Setup version: 87c9a7420a2138bd991f220cc8dc31325af44579
 
 ## README
 
