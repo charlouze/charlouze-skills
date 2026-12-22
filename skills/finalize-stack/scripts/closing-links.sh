@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Vérifie les liens de fermeture d'une pile finalisée : chaque couche ferme le
-# ticket que nomme son corps, et la PR du sommet ferme la spec de changement
-# quand la pile en couvre tous les tickets.
+# ticket que nomme son corps, et la PR du sommet ferme leur parent, une spec de
+# changement ou un lot, quand la pile en couvre tous les sous-tickets.
 #
 #   closing-links.sh <bottom PR> … <top PR>
 #
-# Sortie : une ligne par PR, une ligne pour la spec de changement, puis une
-# dernière ligne, l'une de :
+# Sortie : une ligne par PR, une ligne pour le parent, puis une dernière ligne,
+# l'une de :
 #   linked
 #   unlinked: #<PR> …
 # Code : 0 tout est lié, 1 sinon, 2 usage.
@@ -64,7 +64,7 @@ for pr in "${prs[@]}"; do
   fi
 done
 
-# La spec de changement : le parent commun des tickets de la pile.
+# Le parent commun des tickets de la pile : une spec de changement ou un lot.
 parents=$(for ticket in "${tickets[@]}"; do
   gh api graphql -F number="$ticket" -f query='
     query IssueParent($owner: String!, $repo: String!, $number: Int!) {
@@ -73,26 +73,26 @@ parents=$(for ticket in "${tickets[@]}"; do
 done | sort -nu)
 
 if [ -z "$parents" ]; then
-  echo "change spec: none"
+  echo "parent: none"
 elif [ "$(wc -l <<<"$parents")" -gt 1 ]; then
-  echo "change spec: several, $(sed 's/^/#/' <<<"$parents" | paste -sd ' ' -)"
+  echo "parent: several, $(sed 's/^/#/' <<<"$parents" | paste -sd ' ' -)"
 else
-  spec=$parents
-  waiting=$(gh api --paginate "repos/{owner}/{repo}/issues/$spec/sub_issues" \
+  parent=$parents
+  waiting=$(gh api --paginate "repos/{owner}/{repo}/issues/$parent/sub_issues" \
     --jq '.[] | select(.state == "open") | .number' | sort -nu \
     | comm -23 - <(printf '%s\n' "${tickets[@]}" | sort -nu))
   if [ -n "$waiting" ]; then
-    echo "change spec #$spec: waits for $(sed 's/^/#/' <<<"$waiting" | paste -sd ' ' -)"
+    echo "parent #$parent: waits for $(sed 's/^/#/' <<<"$waiting" | paste -sd ' ' -)"
   else
-    if ! links "$top" | grep -qx "$spec"; then
+    if ! links "$top" | grep -qx "$parent"; then
       set_body "$top" "$(body "$top")
 
-Closes #$spec"
+Closes #$parent"
     fi
-    if links "$top" | grep -qx "$spec"; then
-      echo "change spec #$spec: closed by #$top"
+    if links "$top" | grep -qx "$parent"; then
+      echo "parent #$parent: closed by #$top"
     else
-      echo "change spec #$spec: unlinked from #$top"
+      echo "parent #$parent: unlinked from #$top"
       unlinked+=("#$top")
     fi
   fi

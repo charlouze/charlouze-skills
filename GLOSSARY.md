@@ -26,11 +26,15 @@ _Avoid_ : spec (seul), spec vivante, PRD
 
 **Spec de changement** (*Change spec*) :
 La description d'un changement à venir, telle que la produit `/to-spec`, parente de ses tickets. Elle cesse de servir une fois le changement livré.
-_Avoid_ : spec (seul), PRD, lot
+_Avoid_ : spec (seul), PRD ; à ne pas confondre avec un lot, l'autre ticket parent
 
 **Ticket** (*Ticket*) :
 Une issue qu'un agent peut prendre et qu'une couche ferme : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit et les ADR qu'elle écrit, ou une issue isolée, comme une dérive.
 _Avoid_ : story, US
+
+**Lot** (*Lot*) :
+Un ticket parent qui regroupe des tickets hors de toute spec de changement, sur un seul thème que l'humain testera, et que `/implement` livre en une pile, une couche par sous-ticket.
+_Avoid_ : groupe, paquet
 
 **Écart** (*Delta*) :
 Ce qu'une spec de changement change à la spec fonctionnelle et au glossaire d'un contexte, ou à la carte des contextes, sous forme de blocs.
@@ -77,8 +81,8 @@ La passe qui, une fois toute la pile approuvée, fond chaque correction dans le 
 _Avoid_ : nettoyage, squash
 
 **Enchaînement** (*Run*) :
-La passe où l'agent livre seul un ou plusieurs tickets en une pile, une couche par ticket : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, par `/implement`.
-_Avoid_ : série, lot, boucle
+La passe où l'agent livre seul un ou plusieurs tickets en une pile, une couche par ticket : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, un par un ou par leur lot, par `/implement`.
+_Avoid_ : série, boucle ; à ne pas confondre avec un lot, que l'enchaînement livre
 
 **Revue de couche** (*Layer review*) :
 La revue d'une couche d'un enchaînement avant qu'elle soit prête à relire, par les axes Standards et Spec, sans grille.
