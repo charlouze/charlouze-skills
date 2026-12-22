@@ -823,6 +823,56 @@ Stack many.
   assert_eq '["edited-obsolete","ask"]' "$(entry 'Stacked delivery with `implement-spec`' '[.state, .action]')" "edited section"
 }
 
+@test "slicing, triage and the domain docs moved from the block's sections to their files: each file is added, then current; each old section is removed when untouched, asked when edited" {
+  # Sans les sections de V1_BLOCK, nommées comme les nouvelles lignes.
+  local base="${V1_BLOCK%%### Slicing*}"
+  local sections="$base### Slicing with \`to-tickets\`
+
+Slice many.
+
+### Autonomous triage with \`triage\`
+
+Triage alone.
+
+### Domain docs through the change spec
+
+Docs in specs.
+"
+  v1=$(plugin_version "Sections" <<<"$sections")
+  plugin_version "Lines only" <<<"$(sed -e 's/^Grids: one./Grids: one.\n\nSlicing: follow its file.\n\nTriage: follow its file.\n\nDomain docs in change specs: follow its file./' <<<"$base")" >/dev/null
+  files_version "Their files" "slicing.md|Slice many." "autonomous-triage.md|Triage alone." "domain-docs.md|Docs in specs." >/dev/null
+  publish
+  sed -e 's/<language>/French/' -e "s/<commit>/$v1/" <<<"$sections" | project_block "Set up the sections"
+
+  classify
+  assert_eq 0 "$status" "status"
+  local file section
+  for file in slicing autonomous-triage domain-docs; do
+    assert_eq '["missing","add"]' "$(file_entry "docs/agents/$file.md" '[.state, .action]')" "$file absent"
+  done
+  for section in 'Slicing with `to-tickets`' 'Autonomous triage with `triage`' 'Domain docs through the change spec'; do
+    assert_eq '["obsolete","remove"]' "$(entry "$section" '[.state, .action]')" "$section intact"
+  done
+  for line in Slicing Triage 'Domain docs in change specs'; do
+    assert_eq '["missing","add"]' "$(entry "$line" '[.state, .action]')" "$line line"
+  done
+
+  file_in_project docs/agents/slicing.md "Slice many."
+  file_in_project docs/agents/autonomous-triage.md "Triage alone."
+  file_in_project docs/agents/domain-docs.md "Docs in specs."
+  sed -i -e 's/^Triage alone./Triage mine./' "$PROJECT/CLAUDE.md"
+  project_commit "Add the files, edit the triage section"
+  classify
+  assert_eq 0 "$status" "status"
+  for file in slicing autonomous-triage domain-docs; do
+    assert_eq '["current","none"]' "$(file_entry "docs/agents/$file.md" '[.state, .action]')" "$file identical to the plugin's"
+  done
+  assert_eq '["edited-obsolete","ask"]' "$(entry 'Autonomous triage with `triage`' '[.state, .action]')" "edited section"
+  for section in 'Slicing with `to-tickets`' 'Domain docs through the change spec'; do
+    assert_eq '["obsolete","remove"]' "$(entry "$section" '[.state, .action]')" "$section untouched"
+  done
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.

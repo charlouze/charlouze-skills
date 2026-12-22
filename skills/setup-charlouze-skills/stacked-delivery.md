@@ -1,6 +1,6 @@
 # Stacked delivery
 
-When you run the stacked delivery, give the path of this file to every subagent you launch for the run, the implementers, the stack fixer and the exploration subagent, with the order to read it before anything else: they do not inherit this conversation.
+When you run the stacked delivery, give the path of this file to every subagent you launch for the run, the implementers, the stack fixer and the exploration subagent, with the order to read it before anything else: they do not inherit this conversation. Give the implementers the path of `docs/agents/domain-docs.md` too: they apply its rule on the ADR a ticket writes in its layer.
 
 ## Stacked delivery with `implement-spec`
 
