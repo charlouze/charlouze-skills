@@ -38,6 +38,8 @@ Triage: whenever you run `/triage`, however the request is worded, also follow `
 
 Domain docs in change specs: during any grilling, whichever skill runs it, and whenever you run `/to-spec`, `/to-tickets` or `/implement-spec`, also follow `docs/agents/domain-docs.md`.
 
+Question rounds: before you put questions to the human in rounds, whichever skill asks them (a grilling, `/adopt-context`'s series), also follow `docs/agents/question-rounds.md`.
+
 Setup version: 87c9a7420a2138bd991f220cc8dc31325af44579
 
 ## README

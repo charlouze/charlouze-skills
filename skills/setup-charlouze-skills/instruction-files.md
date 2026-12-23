@@ -8,6 +8,7 @@ Some instructions are a whole file of `docs/agents/`, whose plugin text is the f
 - `docs/agents/slicing.md`, [slicing.md](slicing.md): what completes `/to-tickets` on a change spec, the blocks each ticket transcribes and the slicing rule. The block's `Slicing` line points at it.
 - `docs/agents/autonomous-triage.md`, [autonomous-triage.md](autonomous-triage.md): the triage `/triage` runs on its own, without waiting for the human. The block's `Triage` line points at it.
 - `docs/agents/domain-docs.md`, [domain-docs.md](domain-docs.md): the domain docs a grilling settles, born in a change spec only. The block's `Domain docs in change specs` line points at it.
+- `docs/agents/question-rounds.md`, [question-rounds.md](question-rounds.md): the questions of a series put to the human in rounds, frozen once asked, whichever skill asks them. The block's `Question rounds` line points at it.
 - `docs/agents/subagent-models.md`, [subagent-models.md](subagent-models.md): the rule that reads `docs/agents/models.md`, the subagent roles, their values and the report. The block's `Models` line points at it.
 
 ## Planning the change
