@@ -1,6 +1,6 @@
 # Stacked delivery
 
-When you run the stacked delivery, give the path of this file to every subagent you launch for the run, the implementers, the stack fixer and the exploration subagent, with the order to read it before anything else: they do not inherit this conversation. Give the implementers the path of `docs/agents/domain-docs.md` too: they apply its rule on the ADR a ticket writes in its layer.
+When you run the stacked delivery, give the path of this file to every subagent you launch for the run, the implementers, the stack fixer and the exploration subagent, with the order to read it before anything else: they do not inherit this conversation. Give the implementers the path of `docs/agents/domain-docs.md` too: they apply its rule on the ADR a ticket writes in its layer. Give the implementers and the stack fixer the path of `docs/agents/git-history.md`, to read before their first commit: the clauses below call it `Git history`.
 
 ## Stacked delivery with `implement-spec`
 
@@ -15,10 +15,10 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
 - **Layer cycle.** Each implementer subagent runs its layer's whole cycle:
   1. build the ticket with `tdd`;
   2. review the layer alone, its diff against the layer below, with `code-review` without grids: the layer review. No grid runs before the stack review;
-  3. fix in the layer what the review raises, then tidy its commits as the git history policy says before the first push. Then wait for this layer's turn to push;
+  3. fix in the layer what the review raises, then tidy its commits as `Git history` says before the first push. Then wait for this layer's turn to push;
   4. rebase onto the current top of the stack: nothing of the layer is pushed yet, so `Git history` allows it. Rerun the tests, and the layer review too, without grids, when the rebase had conflicts;
   5. push, check with `git ls-remote` that the remote branch points at your local tip, then open a ready-for-review pull request whose base is the layer below (`main` for the first), and give it its points of attention;
-  6. from the second layer on, link the stack with `gh stack link`, giving the pull request numbers from bottom to top so that it pushes nothing.
+  6. from the second layer on, link the stack with `gh stack link`, giving the pull request numbers from bottom to top so that it pushes nothing, then add the closing line to the pull request's body, as `Pull request body` says.
 - **One push at a time.** Layers are pushed one at a time, in the order their tickets reach the end of step 3, which never puts a layer below one of its blockers. A pushed layer is never rewritten (`Git history`).
 - **A single ticket** gives an ordinary pull request to `main`: the stack is born with the second layer.
 - **Stopping a ticket.** Stop a ticket in four cases only:
