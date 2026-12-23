@@ -1,6 +1,6 @@
 ---
 name: grid-review
-description: Judge by the grids the project declares (evaluation skills such as clean-code or domain-driven-design) a draft change spec, whole at the spec hook point and by its Implementation Decisions at the design one, an adoption draft, whole at the spec hook point only, or a diff since a fixed point, where it is the Grids axis beside code-review's Standards and Spec, or a stack's diff, keeping only the remarks worth a commit on a pushed layer. Use when the project's instructions join it to a review, or when asked to judge a draft or changes by the project's grids.
+description: Judge a draft change spec, an adoption draft, a diff or a stack's diff by the grids the project declares (evaluation skills such as clean-code or domain-driven-design). Use when the project's instructions join it to a review, or when asked to judge a draft or changes by the project's grids.
 argument-hint: "[hook point: spec | design | review] <draft change spec, adoption draft, fixed point, the diff, or a stack's diff>"
 ---
 
