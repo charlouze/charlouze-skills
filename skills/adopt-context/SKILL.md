@@ -13,7 +13,7 @@ The human runs the **adoption** on one or more contexts of a project that alread
 - **A lead** is a violation a document asserts: a clue for the audit, never a fact.
 - **The adoption draft** is what the adoption writes before its PR: each adopted context's functional spec and glossary, and their lines of the context map.
 - **The adoption PR** carries the draft, without code, to `main`: a stack of one layer.
-- **The ledger** is your working record, in a file outside the repo, kept from step 2 to the end: each document with its date and kind; each rule of the draft with its source document and its audit finding; each lead; each question put to the human and their answer; each issue to open; each **point of attention**, as `docs/agents/stacked-delivery.md` defines one, free most often.
+- **The ledger** is your working record, in a file outside the repo, kept from step 2 to the end: each document with its date and kind; each rule of the draft with its source document and its audit finding; each lead; each question put to the human and their answer; each issue to open; each **point of attention**, as the **Points of attention** clause of `docs/agents/stacked-delivery.md` defines one (read that clause and its sub-items: the rest is another flow's), free most often.
 
 The arguments name, all optional, the contexts to adopt, the documents that matter, and the issues the PR closes. With none, propose the contexts at step 3.
 
@@ -145,7 +145,7 @@ The PR carries, without code: each context's functional spec and glossary, their
    - *Audit coverage*: the sections audited, those not audited, and the audit issues. It stands in for *Manual checks*, which the adoption PR does not have;
    - *Drifts*: the issues created, by kind (violation, gap of intention, gap without category), with the reminder that closing the PR without merging it means closing these issues too, since nothing runs when a PR closes;
    - `Closes #<n>` for each open "Adopt <context>" issue of an adopted context, and each issue the human named at launch.
-7. **The points of attention**, those of the ledger and those of the diff in one ranking, as `docs/agents/stacked-delivery.md` defines and posts them: those it puts in the body go in a *Points of attention* section, titled in the documents language.
+7. **The points of attention**, those of the ledger and those of the diff in one ranking, as the **Points of attention** clause of `docs/agents/stacked-delivery.md` defines and posts them: those it puts in the body go in a *Points of attention* section, titled in the documents language.
 
 Done when the PR's body holds every section, every issue of the ledger is open and listed under *Drifts* or *Audit coverage*, and the points of attention are posted.
 

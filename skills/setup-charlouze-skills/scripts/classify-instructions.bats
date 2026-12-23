@@ -143,6 +143,7 @@ V2_BLOCK=${V2_BLOCK/Slice one./Slice two.}
   assert_eq '["Grids: one.","Grids: one.","Grids: two."]' "$(entry Grids '[.texts.from, .texts.project, .texts.plugin]')" "texts"
   assert_eq '[{"sha":"'"$v2"'","subject":"Second"}]' "$(entry Slicing .commits)" "commits"
   assert_eq '[]' "$(entry Triage .commits)" "no commit for a current instruction"
+  assert_eq null "$(entry Triage .texts)" "no text for a current instruction"
   # Le projet : 1 # Project, 3 ## Agent skills, 5 Matt., 7 ## charlouze-skills,
   # 9 Language, 11 Grids, 13 Setup version, 15 ### Slicing, 19 ### Triage.
   assert_eq '{"start":11,"end":11}' "$(entry Grids .range)" "line range"
