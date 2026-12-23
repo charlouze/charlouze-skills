@@ -10,10 +10,13 @@
 #     "placement": { file, agentSkills: {files, action}, pluginBlock: {files, action},
 #                    import },
 #     "entries": [ { file, kind, name, state, action, from,
-#                    texts: {from, project, plugin}, commits: [{sha, subject}],
+#                    texts: {from, project, plugin} | null, commits: [{sha, subject}],
 #                    projectCommits: [{sha, subject}],
 #                    merge: {text, conflicts} | null,
 #                    range: {start, end} | null, after: <ligne> | null } ] }
+#
+# `texts` : null quand `action` est `none`. L'agent lit toute la sortie, et rien
+# ne se sert du texte d'une consigne sans changement.
 #
 # `commits` : les commits du plugin qui changent le texte depuis `from` ;
 # `projectCommits` : ceux du projet qui ont retouché ou retiré la consigne ;
@@ -549,4 +552,5 @@ file_instructions=(change-spec git-history stacked-delivery slicing autonomous-t
 next=null
 if resolve_head && [ -n "$pushed" ]; then next=$pushed; fi
 j -sc --arg next "$next" --argjson placement "$placement" \
-  '{setupVersion: (if $next == "null" then null else $next end), placement: $placement, entries: .}' "$work/entries"
+  '{setupVersion: (if $next == "null" then null else $next end), placement: $placement,
+    entries: map(if .action == "none" then .texts = null else . end)}' "$work/entries"
