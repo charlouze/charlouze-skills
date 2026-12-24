@@ -5,18 +5,18 @@ Une skill de Matt est complétée par des consignes que pointe le fichier de con
 ## Consequences
 
 - **Complétées** :
-  - `to-spec` par `docs/agents/change-spec.md`, et par `docs/agents/domain-docs.md`, qui y ajoute l'encart `ADRs` ;
-  - `to-tickets` par `docs/agents/slicing.md`, la consigne de découpage, et par `docs/agents/domain-docs.md`, qui confie chaque ADR à un ticket ;
-  - `implement-spec` par `docs/agents/stacked-delivery.md`, la consigne d'empilement (ADR 0003) ;
+  - `to-spec` par `docs/agents/change-spec.md`, encart `ADRs` compris ;
+  - `to-tickets` par `docs/agents/slicing.md`, la consigne de découpage, qui confie aussi chaque ADR à un ticket ;
+  - `implement-spec` par `docs/agents/stacked-delivery.md`, la consigne d'empilement (ADR 0003), que suit l'orchestrateur, et par `docs/agents/layer.md`, que suit celui qui construit une couche ;
   - `implement`, lancée avec plusieurs tickets, par la même consigne, dont une partie la fait livrer comme `implement-spec` ;
   - `code-review` par la ligne `Code review` du bloc `CLAUDE.md`, qui renforce l'axe Standards sur les noms et les ADR, et joint `grid-review` à toute revue que son appelant ne demande pas sans grilles (ADR 0001) ; la consigne d'empilement demande ses revues de couche sans grilles, et lance `grid-review` une fois sur la pile ;
   - `domain-modeling` par `docs/agents/domain.md`, et par `docs/agents/domain-docs.md`, qui lui fait garder pour la spec de changement les termes et les ADR qu'elle tranche pendant un grilling ;
   - `grilling` par `docs/agents/question-rounds.md`, qui fige les questions posées en tours, quel que soit le skill qui les pose ;
   - `triage` par `docs/agents/triage-labels.md`, et par `docs/agents/autonomous-triage.md`, qui la fait trier seule, sans attendre l'humain ni le cuisiner ;
-  - `pr` par ce que la consigne d'empilement demande au corps de chaque PR.
+  - `pr` par ce que `docs/agents/layer.md` demande au corps de chaque PR.
 - **Ajoutées** : `grid-review` (les trois points d'accroche), `finalize-stack`, `rework-stack`, `guided-review` et `writing-functional-specs`. Aucune ne reprend un nom court de Matt : entre deux plugins, ce nom va au premier activé.
 - Le ticket reste celui de Matt. La conception vit dans la spec de changement, que `/implement-spec` donne à chaque implémenteur. Un ticket plus riche obligerait à remplacer `/to-tickets`.
 - Une consigne qui contredit une skill de Matt se vérifie par un spike, ou à son premier usage réel quand un échec s'y verrait tout de suite et ne coûterait qu'à défaire. La vérification est à refaire quand Matt fait évoluer la skill : une nouvelle version peut la défaire sans prévenir (ADR 0006).
-- Les fichiers de `docs/agents/` que le plugin lit portent des noms anglais fixes : `grids.md`, `run.md`, `models.md`, `git-history.md`, `change-spec.md`, `stacked-delivery.md`, `slicing.md`, `autonomous-triage.md`, `domain-docs.md`, `question-rounds.md`, `subagent-models.md`.
+- Les fichiers de `docs/agents/` que le plugin lit portent des noms anglais fixes : `grids.md`, `run.md`, `models.md`, `git-history.md`, `change-spec.md`, `stacked-delivery.md`, `layer.md`, `slicing.md`, `autonomous-triage.md`, `domain-docs.md`, `question-rounds.md`, `subagent-models.md`.
 - Une consigne qui complète une skill par un long texte vit dans un fichier de `docs/agents/`, et sa ligne du bloc dit quand le lire (ADR « Le bloc du plugin ne porte que des lignes, et le long texte d'une consigne vit dans `docs/agents/` »).
 - Le fichier de consignes est `AGENTS.md`, que `CLAUDE.md` importe, et le « bloc `CLAUDE.md` » ci-dessus est le bloc du plugin, où qu'il vive (ADR « Les consignes du projet vivent dans `AGENTS.md`, que `CLAUDE.md` importe »).

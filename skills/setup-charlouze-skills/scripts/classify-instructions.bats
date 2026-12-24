@@ -1021,6 +1021,27 @@ Question rounds: follow the file.}" >/dev/null
   assert_eq '["'"$v2"'"]' "$(entry Grids '[.commits[].sha]')" "the commit that dropped them"
 }
 
+@test "a rerun on a project set up before the layer file adds it, without a question, beside the stacked delivery file it completes" {
+  v1=$(plugin_version "Lines" <<<"$V1_BLOCK")
+  files_version "Stacked delivery file" "stacked-delivery.md|Stack and layer." >/dev/null
+  v2=$(files_version "Split the layer file" "stacked-delivery.md|Stack." "layer.md|Layer.")
+  publish
+  v1_in_project "$v1"
+  file_in_project "$STACKED_FILE" "Stack and layer."
+  project_commit "Add the stacked delivery file"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["missing","add",null]' "$(file_entry docs/agents/layer.md '[.state, .action, .range]')" "layer file absent"
+  assert_eq '["stale","update",["'"$v2"'"]]' "$(file_entry "$STACKED_FILE" '[.state, .action, [.commits[].sha]]')" "stacked delivery file"
+
+  file_in_project docs/agents/layer.md "Layer."
+  project_commit "Add the file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry docs/agents/layer.md '[.state, .action]')" "file identical to the plugin's"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
