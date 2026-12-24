@@ -23,7 +23,7 @@ Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agen
 
 Triage: whenever you run `/triage`, however the request is worded, also follow `docs/agents/autonomous-triage.md`.
 
-Domain docs in change specs: during any grilling, whichever skill runs it, and whenever you run `/to-spec`, `/to-tickets` or `/implement-spec`, also follow `docs/agents/domain-docs.md`.
+Domain docs in change specs: during any grilling, whichever skill runs it, and whenever you run `/implement-spec`, also follow `docs/agents/domain-docs.md`.
 
 Question rounds: before you put questions to the human in rounds, whichever skill asks them (a grilling, `/adopt-context`'s series), also follow `docs/agents/question-rounds.md`.
 
