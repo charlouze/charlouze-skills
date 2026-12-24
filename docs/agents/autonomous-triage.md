@@ -21,5 +21,7 @@ When you run `/triage`, however the request is worded, triage on your own, witho
   3. **The finished lots.** Close an open lot whose sub-tickets are all closed: one delivered outside a stack, which `/finalize-stack` did not close.
 
   Write a lot's body in the form `## Kinds` gives, with no delivery instruction: delivering a lot is the stacked delivery's business. Make each sub-ticket a child of its lot by the operation `docs/agents/issue-tracker.md` gives for making an issue a sub-issue of a parent, or by its fallback.
+
+  Forming the lots is done when each ticket triaged in this session and free before step 1 is in a lot, or overlaps neither another free ticket nor an open lot not yet started, and no open lot has all its sub-tickets closed.
 - **Your writes** are labels, comments, closed issues and lot tickets, on the issue tracker only: the repository stays as it is, with no block, functional spec, glossary, context map, ADR or `.out-of-scope/` entry.
 - **Report.** Each triaged ticket gets its comment, opening with `/triage`'s disclaimer. End the session with one table: ticket, category, state, and the reason in one line, the `needs-info` tickets first; then each lot made, grown or closed, with its sub-tickets and its theme, and each ticket an already started lot could not take.
