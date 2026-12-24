@@ -92,7 +92,7 @@ When you run `/implement` with two or more ticket references, a lot counting for
   - a ticket whose parent carries the `change-spec` label: reason "`/implement-spec`";
   - a ticket that needs a change spec, because its fix would change a rule of a functional spec, a glossary or the context map, which only the blocks of a change spec change: reason "needs a change spec". A violation, whose fix brings the code back to its functional spec, is taken;
   - a ticket natively blocked by an open ticket outside the run, and the descendants of every ticket not taken.
-- **Exploration.** At launch, an exploration subagent, the optional step of `/implement-spec`, mandatory here, launched with a fresh context, never forked from this conversation, reads each ticket and the code it targets, and gives for each one the modules it will touch, what its fix needs, and whether it needs a change spec.
+- **Exploration.** At launch, an exploration subagent, the optional step of `/implement-spec`, mandatory here, launched with a fresh context, never forked from this conversation, on the session's model as `docs/agents/subagent-models.md` says, reads each ticket and the code it targets, and gives for each one the modules it will touch, what its fix needs, and whether it needs a change spec.
 - **Task graph.** Build the run's task graph so:
   - the native blockers between the run's tickets hold;
   - a "needs" blocker, inferred: A blocks B when B's fix builds on A's, without which B does not build or its tests fail;

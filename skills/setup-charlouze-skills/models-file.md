@@ -18,7 +18,7 @@ The model and effort of the project's subagents, one line per role. The roles, t
 | Role | Proposed value | Why |
 |---|---|---|
 | `Grid review` | `session` | in [the spike of #106](https://github.com/charlouze/charlouze-skills/issues/106#issuecomment-6714849067), `sonnet` missed a defect that `opus` had found, a term made ambiguous; lower it only when a new spike shows a lower setting finding the same defects |
-| `Run exploration` | `sonnet` | reading the code and the documentation for the tickets does not need the session's model |
+| `Run exploration` | `sonnet` | reading the code and the documentation for the tickets of `/implement-spec` does not need the session's model |
 
 ## Planning the change
 
