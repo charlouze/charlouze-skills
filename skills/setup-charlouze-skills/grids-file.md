@@ -1,6 +1,6 @@
 # The grids file
 
-`docs/agents/grids.md` declares the grids that `grid-review` applies in this project: which skill judges, at which hook points, over which zone of the code, and the lines it leaves out. The setup writes the default declaration there in full, so that the human sees what they can change; the block's `Grids` line points at it.
+`docs/agents/grids.md` declares the grids that `grid-review` applies in this project: which skill judges, at which hook points, over which zone of the code, and the lines it leaves out. The setup writes the default declaration there in full, so that the human sees what they can change.
 
 ## Planning the change
 
