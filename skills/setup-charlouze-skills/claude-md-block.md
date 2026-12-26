@@ -11,8 +11,6 @@ The classification script reads this heading and the first code fence under it, 
 
 Language of produced documents: <language>
 
-Grids: declared in `docs/agents/grids.md`, applied by `grid-review`.
-
 Code review: whenever you run `code-review`, whoever asked for it, give its Standards axis the ADRs and the glossaries of the contexts the diff touches among its sources, and this text in its prompt, as it stands: "Names: list every name the diff introduces or renames, then hold each one, one by one, against the `_Code_:` and `_Avoid_` lines of the glossaries of the contexts it touches. A shortened name fails when what remains is, or reads as, another term of the glossary or of the code. Report only the names that fail." Then, unless the instruction or skill that runs the review asks for it without grids, also call the Skill tool with `grid-review` on the same fixed point, and report its `## Grids` section beside `## Standards` and `## Spec`.
 
 Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.md`.
@@ -20,8 +18,6 @@ Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.m
 Git history: tidy your commits freely until a branch's first push; after it, rewrite nothing (no `rebase`, `commit --amend` or `push --force`) until the whole stack is approved, and correct with `fixup!` or `amend!` commits, propagated by merge. Follow `docs/agents/git-history.md`.
 
 Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/stacked-delivery.md`.
-
-Run: reserved zones declared in `docs/agents/run.md`, applied by `docs/agents/stacked-delivery.md`.
 
 Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agents/slicing.md`.
 
@@ -42,22 +38,10 @@ The block holds **lines** only. A line is known by its label, the text before it
 
 A project's block may still hold **sections** after its last line, those an older version of the setup wrote or the human's own: a `###` heading and everything under it, up to the next heading of level 3 or less outside a code fence, known by its heading. The classification script still reads them, so that a rerun removes those the plugin carried.
 
-What each one is for:
+Two lines carry a value this setup fills in:
 
 - **`Language of produced documents`** is the language of the documents the agents produce in this project, for this plugin's skills and Matt's alike. `<language>` is the human's answer, which may come with the command; offer English as the default.
-- **`Grids`** points at the project's declaration of its grids, which [grids-file.md](grids-file.md) plans.
-- **`Code review`** strengthens the Standards axis of every review, on the names the diff introduces or renames and on the ADRs, and joins the Grids axis to every review its caller does not ask for without grids: Matt's `code-review` is completed, never replaced, so that `/implement` and `/implement-spec` get both as they are. It names no caller: each instruction or skill that wants a review without grids says so.
-- **`Change spec`** points `/to-spec` at the instructions that complete it, which [instruction-files.md](instruction-files.md) plans.
-- **`Git history`** states the policy in short, so that no session rewrites a pushed branch, and points at the whole policy, which [instruction-files.md](instruction-files.md) plans.
-- **`Stacked delivery`** opens the stacked delivery of `/implement-spec`, and of `/implement` given two or more tickets or a lot. It needs the `gh stack` extension, which step 2 checks. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
-- **`Run`** points at the project's reserved zones, which [run-file.md](run-file.md) plans.
-- **`Slicing`** completes `/to-tickets` for a change spec written by the `Change spec` instructions. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
-- **`Triage`** has `/triage` triage on its own, without waiting for the human. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
-- **`Domain docs in change specs`** keeps the domain docs a grilling settles for the change spec, from the grilling to the tickets that write them. It completes the `Change spec` instructions and the `Slicing` ones without rewriting them. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block. Its label is not `Domain docs`, already the heading of a section of Matt's block.
-- **`Question rounds`** freezes the questions of a series put to the human in rounds, whichever skill asks them: a grilling (`/grill-with-docs`, a `/wayfinder` grilling ticket) or `/adopt-context`'s series. Its text, which [instruction-files.md](instruction-files.md) plans, is too long for the block.
 - **`Setup version`** is the plugin commit whose instructions the last setup wrote, in full, from the classification script's `setupVersion`. It is no instruction: only this setup writes it, and it stays the block's last line, before any section. A rerun compares each instruction with the plugin's text at that commit to tell an untouched instruction from an edit ([ADR 0009](../../docs/adr/0009-mise-en-place-met-a-jour-ses-consignes.md)).
-- **`Models`** gives the model and effort of the grid and exploration subagents, from the project's declaration, which [models-file.md](models-file.md) plans, by the reading rule of `docs/agents/subagent-models.md`, which [instruction-files.md](instruction-files.md) plans. That file is the only source of the rule, so that the plugin keeps it up to date in every project. The line completes `/implement-spec`'s exploration step without replacing it.
-- **`Commands`** has every command of a skill or a plugin given to the human, by the plugin's skills and Matt's alike, written in the form of the harness the agent runs in. The plugin writes Claude Code's form, since the agent that runs in another harness knows its form, and a command translated wrong shows at once. The README's install commands alone also give Codex's form: the agent could not guess the names of the marketplaces under Codex.
 
 ## Planning the change
 

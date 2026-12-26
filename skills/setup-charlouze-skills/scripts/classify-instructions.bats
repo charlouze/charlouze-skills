@@ -1007,6 +1007,20 @@ Question rounds: follow the file.}" >/dev/null
   assert_eq '["current","none"]' "$(file_entry docs/agents/question-rounds.md '[.state, .action]')" "file identical to the plugin's"
 }
 
+@test "a rerun on a project set up before the block lost its Grids and Run lines removes them when untouched, without a question" {
+  v1=$(plugin_version "Grids and Run lines" <<<"$LINES_BLOCK")
+  v2=$(plugin_version "Drop Grids and Run" <<<"$(sed -e '/^Grids: /,+1d' -e '/^Run: /,+1d' <<<"$LINES_BLOCK")")
+  publish
+  lines_in_project_without "$v1"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # Le projet : 9 Language, 11 Grids, 13 History, 15 Delivery, 17 Run, 19 Models.
+  assert_eq '[["Grids","obsolete","remove",{"start":11,"end":11}],["Run","obsolete","remove",{"start":17,"end":17}]]' \
+    "$(out '[.entries[] | select(.action != "none") | [.name, .state, .action, .range]]')" "only the two dropped lines change"
+  assert_eq '["'"$v2"'"]' "$(entry Grids '[.commits[].sha]')" "the commit that dropped them"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.

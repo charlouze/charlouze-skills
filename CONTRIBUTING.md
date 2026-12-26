@@ -18,6 +18,10 @@ Un script qu'une seule skill appelle vit dans son dossier, sous `scripts/`. Un s
 
 Tout bloc de code nomme son langage, `text` à défaut : l'agent recopie le bloc de code tel quel, et bb met un bouton Run sur un bloc de code de shell. La CI le vérifie, par `.github/fence-languages.sh`. Une commande que l'humain lance lui-même, une skill la lui donne dans un bloc de code à part, ses valeurs remplies, jamais dans une phrase : balisé `bash` quand PowerShell la lit de même, sinon écrit dans la syntaxe du shell de sa machine et balisé d'après lui.
 
+Les textes du plugin écrivent chaque commande d'une skill ou d'un plugin sous sa forme Claude Code, que la ligne `Commands` du bloc du plugin fait traduire : l'agent qui tourne sous un autre harnais en connaît la forme, et une commande mal traduite se voit tout de suite. Seules les commandes d'installation du README donnent aussi la forme Codex : l'agent ne pourrait pas deviner le nom des marketplaces sous Codex.
+
+Dans le bloc du plugin, la ligne `Domain docs in change specs` ne s'appelle pas `Domain docs` : c'est déjà le titre d'une section du bloc de Matt. La ligne `Git history`, elle, résume la politique au lieu de seulement renvoyer à son fichier, pour que même une session qui n'a pas lu ce fichier ne réécrive pas une branche poussée.
+
 ## Validation
 
 La CI lance `claude plugin validate .` sur chaque pull request. Elle échoue sur une erreur du manifeste, de la marketplace ou du frontmatter d'une skill, et sur tout avertissement autre que l'absence de `version` et le `CLAUDE.md` à la racine (filtre : `.github/untolerated-warnings.jq`). Pour vérifier en local :
