@@ -4,10 +4,11 @@ Some instructions are a whole file of `docs/agents/`, whose plugin text is the f
 
 - `docs/agents/change-spec.md`, [change-spec.md](change-spec.md): the instructions that complete `/to-spec`, the `Contexts`, `Spec delta`, `ADRs` and `Risks` sections of a change spec, its flag by exception, the grids it goes through and the human's review of its blocks and its ADRs before publishing. The block's `Change spec` line points `/to-spec` at it.
 - `docs/agents/git-history.md`, [git-history.md](git-history.md): the project's git history policy. The block's `Git history` line points at it.
-- `docs/agents/stacked-delivery.md`, [stacked-delivery.md](stacked-delivery.md): the stacked delivery, of `/implement-spec` and of `/implement` given two or more tickets or a lot. The block's `Stacked delivery` line points at it.
+- `docs/agents/stacked-delivery.md`, [stacked-delivery.md](stacked-delivery.md): the stacked delivery, of `/implement-spec` and of `/implement` given two or more tickets or a lot, as its orchestrator runs it. The block's `Stacked delivery` line points at it.
+- `docs/agents/layer.md`, [layer.md](layer.md): what whoever builds a layer of a stacked delivery does, from its cycle to its pull request and its points of attention. No line of the block points at it: the orchestrator gives it to its subagents, and `/rework-stack` and `/adopt-context` read its `Points of attention` clause.
 - `docs/agents/slicing.md`, [slicing.md](slicing.md): what completes `/to-tickets` on a change spec, the blocks each ticket transcribes, the ADRs it writes and the slicing rule. The block's `Slicing` line points at it.
 - `docs/agents/autonomous-triage.md`, [autonomous-triage.md](autonomous-triage.md): the triage `/triage` runs on its own, without waiting for the human. The block's `Triage` line points at it.
-- `docs/agents/domain-docs.md`, [domain-docs.md](domain-docs.md): what a grilling does with the domain docs it settles, born in a change spec only, and how a ticket writes its ADR in its layer. The block's `Domain docs in change specs` line points at it.
+- `docs/agents/domain-docs.md`, [domain-docs.md](domain-docs.md): what a grilling does with the domain docs it settles, born in a change spec only. The block's `Domain docs in change specs` line points at it.
 - `docs/agents/question-rounds.md`, [question-rounds.md](question-rounds.md): the questions of a series put to the human in rounds, frozen once asked, whichever skill asks them. The block's `Question rounds` line points at it.
 - `docs/agents/subagent-models.md`, [subagent-models.md](subagent-models.md): the rule that reads `docs/agents/models.md`, the subagent roles, their values and the report. The block's `Models` line points at it.
 
