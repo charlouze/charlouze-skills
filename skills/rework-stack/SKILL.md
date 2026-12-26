@@ -33,10 +33,7 @@ Run `git`, `gh` and the script as your instructions say, through the identity wr
 
 Read `docs/agents/run.md`: its `## Reserved zones` lists, one glob per line from the repo root, the paths only the main repository touches. When it declares any, you need the main repository from now on: once its changes are set aside, fast-forward its branch to its upstream (`git merge --ff-only`), and leave it as it is when it cannot be. Otherwise, you need it only when something in the rework requires it.
 
-- **Note.** The first time you need the main repository, note its branch, or its commit when no branch is checked out. Note also any stash already named exactly `rework-stack #<PR>`: an interrupted session left it there. Leave it as it is, and tell the human about it.
-- **Set aside.** Each time you are about to use it, or to have a subagent use it, and once more before the return, look for changes in it. When there are any, set them aside without asking, untracked files included, and say so: `git stash push --include-untracked -m "rework-stack #<PR>"`. Note the stash's commit, the first in `git stash list --format='%H %gs'` whose message, after `On <branch>: `, is exactly that name, and find the stash again by that commit, never by its position: the worktrees share one list of stashes.
-- **Return.** At the end, an early stop included, switch back to what you noted, then apply the stashes you set aside, from the oldest to the newest, each by its commit (`git stash apply <commit>`), with `git add --all` after each one so that the next can touch the same files. Once they have all had their turn, unstage everything (`git reset`), then drop each one that applied, looking up its current `stash@{n}` from its commit just before each drop.
-- **A return in conflict.** When a stash does not apply cleanly, undo it before the next one: `git reset --hard`, delete the files still untracked among those it put back (`git stash show --only-untracked --name-only <commit>`), then apply again those that had applied, as **Return** says. Keep the stash, and give the human its name and its commit.
+Before you first use the main repository, read [main-repository.md](main-repository.md). Follow its **Note** then, and its **Set aside** before each use.
 
 Done when `run.md` declares no reserved zone, or what **Note** asks is noted and the main repository's changes, if any, are set aside.
 
@@ -84,9 +81,9 @@ Done when every layer with tasks has its subagent's report.
 
 Settle the layers from the bottom up. A layer's turn comes once the layer below it is settled, and, when it has tasks, once its subagent has reported. Its parent **moved** when it was pushed by this rework.
 
-- **A layer with tasks whose subagent succeeded.** In its working place, on `rework/<head>`, when its parent moved, merge it: `git fetch`, then `git merge origin/<parent head>`, a propagation merge. Run the project's tests. On a conflict or a red test, resume the layer's subagent with its context to resolve it, rerun the tests, then, after a conflict, the review, and, in both cases, the agent check of the points the conflict or the fix touches; these count toward its three attempts. Then `git push origin rework/<head>:<head>`, without force, and check that `git ls-remote origin refs/heads/<head>` gives your local tip. The layer is pushed: remove its worktree (in the main repository, switch back to what **Note** of step 1 had you note instead), then its local branch. A refused push, when the branch moved on GitHub during the rework, makes the layer failed.
-- **A layer with tasks whose subagent added no commit**, having only answers to post, is pushed nothing: remove its worktree (in the main repository, switch back to what **Note** of step 1 had you note instead), then its local branch, which has no commit of its own. It then settles as a layer without tasks, below.
-- **A failed layer.** Its work stays on its local branch `rework/<head>`; remove its worktree, or, in the main repository, switch back to what **Note** of step 1 had you note.
+- **A layer with tasks whose subagent succeeded.** In its working place, on `rework/<head>`, when its parent moved, merge it: `git fetch`, then `git merge origin/<parent head>`, a propagation merge. Run the project's tests. On a conflict or a red test, resume the layer's subagent with its context to resolve it, rerun the tests, then, after a conflict, the review, and, in both cases, the agent check of the points the conflict or the fix touches; these count toward its three attempts. Then `git push origin rework/<head>:<head>`, without force, and check that `git ls-remote origin refs/heads/<head>` gives your local tip. The layer is pushed: remove its worktree (in the main repository, switch back to what **Note** of [main-repository.md](main-repository.md) had you note instead), then its local branch. A refused push, when the branch moved on GitHub during the rework, makes the layer failed.
+- **A layer with tasks whose subagent added no commit**, having only answers to post, is pushed nothing: remove its worktree (in the main repository, switch back to what **Note** of [main-repository.md](main-repository.md) had you note instead), then its local branch, which has no commit of its own. It then settles as a layer without tasks, below.
+- **A failed layer.** Its work stays on its local branch `rework/<head>`; remove its worktree, or, in the main repository, switch back to what **Note** of [main-repository.md](main-repository.md) had you note.
 - **A layer without tasks whose parent moved**, approved or not: check it locally. In a temporary worktree, on `rework/<head>` made from `origin/<head>`, merge its parent and run the project's tests, pushing nothing. Green: the layer is unchanged; remove the worktree and its branch. Red: the layer gets a task, "make the layer green on its parent", answering no element; work it as in step 4, in that worktree, then take its turn as a layer with tasks.
 - **A layer whose parent did not move**, unchanged or failed, merges nothing; without tasks, it stays unchanged.
 
@@ -110,7 +107,7 @@ Done when every element of the plan has its answer's link, every back-reference 
 
 ### 7. Restore the main repository
 
-When you used the main repository, or set changes aside in it, bring it back as **Return** of step 1 says, its last look for changes included.
+When you used the main repository, or set changes aside in it, bring it back as **Return** of [main-repository.md](main-repository.md) says, its last look for changes included.
 
 Done when the main repository is back on what you noted, and each stash you set aside is put back and dropped, or kept because of a conflict.
 
