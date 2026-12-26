@@ -24,11 +24,7 @@ Write in the project's documents language, except the format's fixed marks and w
 
 ## A test environment on request
 
-At any time until the recap, in either phase or during the submission, whether or not the stack has manual checks, the human may ask, in their own words, for a test environment. The request is the go-ahead: prepare it at once, without a test plan, as **The preparation** and **The main repository** of [checking-phase.md](checking-phase.md) say; read those two parts alone when the stack has no manual check. One already in place that suits the request serves again.
-
-- **Your reply** is free text, outside the strict format: how to reach the environment once it is ready, or what keeps it from being ready, and the gestures left to the human.
-- **The review goes on where it was.** A test plan that is waiting still waits for its own go-ahead.
-- **What the human observes there and wants changed** goes in the `body` of the review of the layer that brings the behaviour; ask which one when you cannot tell. It is no item: it gets no number, and the submission shows it in the `**Message**`. When that layer is `skipped` or its review already posted, use the nearest layer above whose review is still to post, naming in the text the layer that brings the behaviour: `/rework-stack` does not read an approved layer's comments, but takes a request down to the layer it concerns. When no such layer is left, say so: the human comments it themselves, on the PR of that layer or of the nearest one above it, neither approved, draft nor above a draft, or else keeps it for after the merge.
+At any time until the recap, in either phase or during the submission, whether or not the stack has manual checks, the human may ask, in their own words, for a test environment. The request is the go-ahead: prepare it at once, without a test plan, as **On request**, **The preparation** and **The main repository** of [checking-phase.md](checking-phase.md) say; read those three parts alone when the stack has no manual check. One already in place that suits the request serves again.
 
 ## Steps
 
@@ -145,7 +141,7 @@ An item of a section without boxes gets no `checks` entry: its verdict goes to `
 ```
 
 - **The voice.** Every text is the human's: first person, in their words or in words they approved, never starting with `🤖`, which would make it read as yours. Your opinion that the human did not follow stays in the session.
-- **`body`** is never empty: when nothing goes there, a one-line summary of what was reviewed. What the human wants changed after trying a test environment goes there too, as **A test environment on request** says.
+- **`body`** is never empty: when nothing goes there, a one-line summary of what was reviewed. What the human wants changed after trying a test environment goes there too, as **On request** of [checking-phase.md](checking-phase.md) says.
 - **The event.** `REQUEST_CHANGES` as soon as the review carries a request, a refusal or a failure, in `replies` or in `body`; `APPROVE` only when the human says so explicitly, and never with a request; `COMMENT` otherwise. When the human is the PR's author, the script submits `COMMENT` whatever you ask: say so.
 
 Write the files outside the repo, and do not show them. Show the submission instead, in one message, one section per layer to review, bottom up:
