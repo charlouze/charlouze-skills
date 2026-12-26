@@ -12,8 +12,8 @@ You triage the pending elements of a stack of PRs for its rework. A **stack** is
 Read all its messages: the last one is what is asked of the agent now, the earlier ones its context. Then decide:
 
 - **Its target layer.**
-  - An element that needs a code change aims at a **faulty commit**, the commit that brought the code it asks to change. The target is the layer closest to the commented layer among those that hold the faulty commit: the commented layer when the faulty code is there; otherwise, go down to the layer of the first faulty commit, never lower. A layer approved, thus skipped by `pending`, is still a target: say so.
-  - Code that predates the stack, on the trunk, has no faulty commit in it: the change is a new one, in the commented layer.
+  - An element that needs a code change aims at a **faulty commit**, the one `git blame origin/<head>`, run on the commented layer's head, gives for the code to change. The target is the layer whose commits hold it. When blame gives commits of several layers, the target is the highest of these layers, the only one where all that code exists, and the faulty commit is the latest one it holds. A layer approved, thus skipped by `pending`, is still a target: say so.
+  - When all the code to change comes from the trunk, or the element only asks to add code that is absent, changing no existing line, there is no faulty commit: the change is a new one, in the commented layer.
   - An element that needs no code change (a question to answer, a point the agent may dispute, an ambiguity to ask about) targets the commented layer.
 - **Its task**, in one line: what the target layer does or answers, in the reviewer's terms.
 

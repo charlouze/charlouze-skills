@@ -62,11 +62,16 @@ bash <this skill's directory>/scripts/closing-links.sh <bottom PR> … <top PR>
 
 Each layer closes the ticket its body names (`Closes #<ticket>`); the script writes again the body of a layer whose keyword GitHub has not read. The **parent** is the common parent of the layers' tickets, a change spec or a lot: when every one of its sub-issues is closed already or closed by a layer, the script adds `Closes #<parent>` to the top PR's body. It prints one line per PR, one for the parent, then `linked` or `unlinked: #<PR> …`.
 
-- **`#<PR>: no ticket`**: ask the human which ticket the layer closes, write `Closes #<ticket>` at the end of its body, then run the script again.
-- **`#<PR>: unlinked from …`**: GitHub still does not read the keyword. Give the human the line.
+- **`#<PR>: no ticket`**, to settle first: ask the human which ticket the layer closes, write `Closes #<ticket>` at the end of its body, then run the script again. When it closes none, record it as a missing link.
+- **`#<PR>: unlinked from …`** or **`parent #<n>: unlinked from …`**: GitHub still does not read the keyword. Run the script once more, then go on, recording each **missing link**: the PR and the ticket or parent it still does not close.
 - **`parent #<n>: waits for …`**: the parent stays open; note the tickets it waits for.
 
-Done when the script says `linked`.
+The script leaves the tickets of a PR with a missing link out of its count, so its parent line may then wrongly say `waits for` or `none`. Replace that line:
+
+- **The parent's own link is missing**, which the second run prints as `#<top PR>: unlinked from #<parent>`: the human closes the parent.
+- **A ticket's link is missing**: read on GitHub its parent, and that parent's open sub-issues. When the tickets the layers name, linked or not, cover them all, the human closes the parent too; otherwise it waits for the others.
+
+Done when the script says `linked`, or when every missing link is recorded.
 
 ### 5. Retitle the top
 
@@ -79,6 +84,7 @@ Done when the top PR bears its title.
 Report to the human:
 
 - each finalized layer: PR, the ticket that `closing-links.sh` gave for it, number of commits, and the script's verdict;
-- the top's new title, the PRs whose body you edited, and whether the parent closes with the stack or which tickets it waits for;
+- the top's new title, the PRs whose body you edited, and whether the parent closes with the stack, is left for the human to close, or which tickets it waits for;
+- each ticket the human closes by hand after the merge: those with a missing link, and the parent when step 4 leaves it to them;
 - the local branches of the stack still point at their old commits: `git fetch`, then reset or delete them;
 - the merge command, for the human to run, always as a merge commit, in a `bash` block of its own, its PR number filled in: `gh stack merge <top PR> --merge` when the stack has two layers or more, `gh pr merge <PR> --merge` for a single PR, which `gh stack` does not know as a stack.
