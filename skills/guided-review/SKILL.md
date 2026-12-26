@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the threads. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the top of the layers reviewed, once they accept your **test plan**. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review, or be **moot**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
 
-Write in the project's documents language, except the format's fixed marks and words, written exactly as below whatever that language: a bb plugin reads them to show the review (ADR 0007). The human reads them too: keep to them even outside bb.
+Write in the project's documents language, except the format's fixed marks and words, written exactly as this skill writes them whatever that language: a bb plugin reads them to show the review (ADR 0007). The human reads them too: keep to them even outside bb.
 
 ## The script
 
@@ -102,48 +102,7 @@ Done when every `E<n>` has a verdict, `en suspens` included.
 
 Open it after the message of verdicts that leaves each `E<n>` with a verdict, `en suspens` included. With no manual check in the stack, there is no checking phase: present again the deferred `E<n>`, as below, then go to step 5.
 
-**The test plan.** Group the manual checks into the test environments they need, at the top of the layers reviewed, since that is what will be merged, and show the plan, in one block:
-
-```markdown
-🧪 **Plan de test**
-
-- **<environment name>** : <the code tested, the top of the layers reviewed, #<PR>> · <what you will launch in it> · <what needs the human, or rien>
-- …
-
-Ordre : <name> : V<n>, V<m> · <name> : V<k>
-
-➡️ Je prépare les environnements ?
-```
-
-The line `➡️ Je prépare les environnements ?` is fixed. Launch nothing before the human accepts the plan, by `oui` or any go-ahead: a message that does not accept it leaves the plan waiting; answer it, show the plan again when it changes, and take it up at the go-ahead. An environment whose checks are all proposed `reportée` or moot launches nothing: its line says so.
-
-**The preparation.** At the go-ahead, prepare and launch, at the top of the layers reviewed, everything that needs neither the human's eyes nor their hands. How to run the product is yours to know, and so is where each environment lives: a worktree of its own, or the main repository when the product requires it. What cannot be prepared, a secret, a device, an account, is left to the human, in the `**À faire**` of its checks. An environment that fails to get ready: say so when you present its checks, and each either leaves the human the missing gesture in its `**À faire**`, or is proposed `reportée`.
-
-**The main repository**, the checkout the worktrees hang from, when an environment must live there: note its branch. If it has changes, show its changed files and ask the human what to do with them: discard them (offer this first), set them aside in a stash named after the stack, `guided-review #<top PR>`, or keep them. Kept changes are never touched: nothing is prepared over them, and that environment's checks are postponed, without being presented, each with the verdict `reportée` and the reason `le dépôt principal a des modifications gardées`. At the end, step 7 brings the main repository back.
-
-**The checks.** Present the checks of each environment once it is ready, in the plan's order, each in full, never in one line, items separated by a line `---`:
-
-```markdown
-🔎 **V<n>** - **<title>** : vérification · #<PR>
-
-**Environnement** : <environment name>
-
-**À faire** : <the human's gesture>
-
-**À regarder** : <what must be looked at>
-
-**Enjeu** : <the stake>
-
-**Avis** : <your opinion, and why>
-
-➡️ <the proposed verdict>
-```
-
-The header is that of an item, with `V<n>`, the kind `vérification` and the layer's PR, without a range. The proposed verdict, one paragraph on its `➡️` line:
-
-- `➡️ ok si <what must be seen>`, the usual one;
-- `➡️ reportée : <the change requested that touches it>`, when a verdict of the reading phase requests, on the check's layer, a change that touches what it checks;
-- `➡️ ok : sans objet, #<PR> remplace ce comportement`, when a layer above replaced the behaviour it checks: the check is **moot**, and its `**Avis**` says what replaces it.
+With at least one manual check, read [checking-phase.md](checking-phase.md) and follow it: the test plan, the preparation, the main repository, the checks.
 
 **After the checks**, present again the deferred `E<n>`, unchanged, then, after each message of verdicts, each item still without a verdict or deferred, until every item has a verdict other than `en suspens`. `reportée` is one.
 
