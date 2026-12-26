@@ -9,7 +9,7 @@ Une skill de Matt est complétée par des consignes que pointe le fichier de con
   - `to-tickets` par `docs/agents/slicing.md`, la consigne de découpage, qui confie aussi chaque ADR à un ticket ;
   - `implement-spec` par `docs/agents/stacked-delivery.md`, la consigne d'empilement (ADR 0003), que suit l'orchestrateur, et par `docs/agents/layer.md`, que suit celui qui construit une couche ;
   - `implement`, lancée avec plusieurs tickets, par la même consigne, dont une partie la fait livrer comme `implement-spec` ;
-  - `code-review` par la ligne `Code review` du bloc `CLAUDE.md`, qui renforce l'axe Standards sur les noms et les ADR, et joint `grid-review` à toute revue que son appelant ne demande pas sans grilles (ADR 0001) ; la consigne d'empilement demande ses revues de couche sans grilles, et lance `grid-review` une fois sur la pile ;
+  - `code-review` par la ligne `Code review` du bloc `CLAUDE.md`, qui renforce l'axe Standards sur les noms et les ADR, et joint `grid-review` à toute revue que son appelant ne demande pas sans grilles (ADR 0001) ; `docs/agents/layer.md` demande les revues de couche sans grilles, et la consigne d'empilement lance `grid-review` une fois sur la pile ;
   - `domain-modeling` par `docs/agents/domain.md`, et par `docs/agents/domain-docs.md`, qui lui fait garder pour la spec de changement les termes et les ADR qu'elle tranche pendant un grilling ;
   - `grilling` par `docs/agents/question-rounds.md`, qui fige les questions posées en tours, quel que soit le skill qui les pose ;
   - `triage` par `docs/agents/triage-labels.md`, et par `docs/agents/autonomous-triage.md`, qui la fait trier seule, sans attendre l'humain ni le cuisiner ;
