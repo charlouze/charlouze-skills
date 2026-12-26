@@ -1042,6 +1042,28 @@ Question rounds: follow the file.}" >/dev/null
   assert_eq '["current","none"]' "$(file_entry docs/agents/layer.md '[.state, .action]')" "file identical to the plugin's"
 }
 
+@test "a rerun on a project set up before the agent check adds its file and its line, after Grids, without a question" {
+  v1=$(plugin_version "No agent check" <<<"$V1_BLOCK")
+  plugin_version "Agent check line" <<<"${V1_BLOCK/Grids: one./Grids: one.
+
+Agent check: follow the file.}" >/dev/null
+  files_version "Agent check file" "agent-check.md|Run the product." >/dev/null
+  publish
+  v1_in_project "$v1"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["missing","add"]' "$(file_entry docs/agents/agent-check.md '[.state, .action]')" "file absent"
+  assert_eq '["missing","add","Agent check: follow the file."]' "$(entry 'Agent check' '[.state, .action, .texts.plugin]')" "new line"
+  assert_eq "$(entry Grids '.range.end')" "$(entry 'Agent check' .after)" "placed after Grids"
+
+  file_in_project docs/agents/agent-check.md "Run the product."
+  project_commit "Add the file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry docs/agents/agent-check.md '[.state, .action]')" "file identical to the plugin's"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
