@@ -28,7 +28,7 @@ An agent check waits its turn when several running instances would get in each o
 - **You launched subagents.** Give the turns one at a time, resuming each subagent with its context kept.
 - **You work alone**, neither launched nor launching. Wait yourself until the other instance has stopped. When you work in the main repository, check there: nothing is to borrow. When you work in a worktree, borrow the main repository only when it has no changes, and switch it back to its branch afterwards; with changes in it that are not yours, there is no safe separation.
 - **A project script that takes a lock itself** is enough: wait for it, without handing back.
-- **The main repository on loan.** Go to your work's commit there without taking its branch, which stays in your worktree (`git switch --detach <commit>`). Fix in your worktree, commit, then move the main repository to the new commit. Give it back with no changes.
+- **The main repository on loan.** Go to your work's commit there without taking its branch, which stays in your worktree (`git switch --detach <commit>`). Fix in your worktree, commit, then move the main repository to the new commit. Give it back with no changes of your own. Changes there that are not yours are the human's: neither commit nor discard them, and name them when you hand back.
 
 ## A defect found
 

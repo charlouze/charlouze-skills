@@ -31,13 +31,14 @@ Run `git`, `gh` and the script as your instructions say, through the identity wr
 
 ### 1. Prepare the main repository
 
-Read `docs/agents/run.md`: its `## Reserved zones` lists, one glob per line from the repo root, the paths only the main repository touches. When it declares any:
+Read `docs/agents/run.md`: its `## Reserved zones` lists, one glob per line from the repo root, the paths only the main repository touches. When it declares any, you need the main repository from now on: once its changes are set aside, fast-forward its branch to its upstream (`git merge --ff-only`), and leave it as it is when it cannot be. Otherwise, you need it only when something in the rework requires it.
 
-- Note the main repository's branch.
-- If it has changes, show its changed files and ask the human: discard them (offer this first), set them aside in a stash named after the stack (`rework-stack #<PR>`), or keep them and take no reserved layer.
-- Then, when it has no changes, fast-forward its branch to its upstream (`git merge --ff-only`), and leave it as it is when it cannot be.
+- **Note.** The first time you need the main repository, note its branch, or its commit when no branch is checked out. Note also any stash already named exactly `rework-stack #<PR>`: an interrupted session left it there. Leave it as it is, and tell the human about it.
+- **Set aside.** Each time you are about to use it, or to have a subagent use it, and once more before the return, look for changes in it. When there are any, set them aside without asking, untracked files included, and say so: `git stash push --include-untracked -m "rework-stack #<PR>"`. Note the stash's commit, the first in `git stash list --format='%H %gs'` whose message, after `On <branch>: `, is exactly that name, and find the stash again by that commit, never by its position: the worktrees share one list of stashes.
+- **Return.** At the end, an early stop included, switch back to what you noted, then apply the stashes you set aside, from the oldest to the newest, each by its commit (`git stash apply <commit>`), with `git add --all` after each one so that the next can touch the same files. Once they have all had their turn, unstage everything (`git reset`), then drop each one that applied, looking up its current `stash@{n}` from its commit just before each drop.
+- **A return in conflict.** When a stash does not apply cleanly, undo it before the next one: `git reset --hard`, delete the files still untracked among those it put back (`git stash show --only-untracked --name-only <commit>`), then apply again those that had applied, as **Return** says. Keep the stash, and give the human its name and its commit.
 
-Done when `run.md` declares no reserved zone, or the main repository's branch is noted and its changes have the human's answer.
+Done when `run.md` declares no reserved zone, or what **Note** asks is noted and the main repository's changes, if any, are set aside.
 
 ### 2. Read the stack
 
@@ -62,40 +63,39 @@ Done when every element has its line, every target layer its class, and every ad
 
 ### 4. Work the layers
 
-Track each layer's state from here to the end: **pushed** (with its new head), **failed** (with its reason), **not taken** (with its reason), or **unchanged**.
+Track each layer's state from here to the end: **pushed** (with its new head), **failed** (with its reason), or **unchanged**.
 
 For each layer with tasks, all at once, launch one subagent with a fresh context, never forked from this conversation, with [layer-work.md](layer-work.md) as its brief, and give it: the layer (PR number and URL, head and base branches, whether it is approved), its lines of the plan, the path of `pending`'s output, the reserved globs, for an adoption layer its drift issues, and its working place:
 
 - **A layer that is not reserved**: a worktree of its own, outside the main repository's working tree, on a local branch `rework/<head>` made from `origin/<head>`, the layer as it is pushed.
-- **A reserved layer**: the main repository, on the same `rework/<head>` branch, one reserved layer at a time, and only while the main repository has no changes. When the human chose to keep its changes, or it has changes by then, the layer is **not taken**.
+- **A reserved layer**: the main repository, on the same `rework/<head>` branch, one reserved layer at a time.
 
 A subagent that hands back because it must touch a reserved zone has committed its work: remove its worktree, and resume the layer in the main repository on the same branch, as a reserved layer.
 
 Each subagent reports, for each task, its response, its commit if any and the text of its answer; the back-references; the points of attention and manual checks of its added commits; for an adoption layer, the drift effects of its tasks; or its failure and the reason. Keep each subagent at hand: step 5 may resume it, with its context.
 
-Done when every layer with tasks has its subagent's report, or is not taken.
+Done when every layer with tasks has its subagent's report.
 
 ### 5. Push, one layer at a time, bottom up
 
 Settle the layers from the bottom up. A layer's turn comes once the layer below it is settled, and, when it has tasks, once its subagent has reported. Its parent **moved** when it was pushed by this rework.
 
-- **A layer with tasks whose subagent succeeded.** In its working place, when its parent moved, merge it: `git fetch`, then `git merge origin/<parent head>`, a propagation merge. Run the project's tests. On a conflict or a red test, resume the layer's subagent with its context to resolve it, rerun the tests and, after a conflict, the review; these count toward its three attempts. Then `git push origin rework/<head>:<head>`, without force, and check that `git ls-remote origin refs/heads/<head>` gives your local tip. The layer is pushed: remove its worktree (in the main repository, switch back to the branch noted at step 1 instead), then its local branch. A refused push, when the branch moved on GitHub during the rework, makes the layer failed.
-- **A layer with tasks whose subagent added no commit**, having only answers to post, is pushed nothing: remove its worktree (in the main repository, switch back to the branch noted at step 1 instead), then its local branch, which has no commit of its own. It then settles as a layer without tasks, below.
-- **A failed layer.** Its work stays on its local branch `rework/<head>`; remove its worktree, or, in the main repository, switch back to the branch noted at step 1.
+- **A layer with tasks whose subagent succeeded.** In its working place, when its parent moved, merge it: `git fetch`, then `git merge origin/<parent head>`, a propagation merge. Run the project's tests. On a conflict or a red test, resume the layer's subagent with its context to resolve it, rerun the tests and, after a conflict, the review; these count toward its three attempts. Then `git push origin rework/<head>:<head>`, without force, and check that `git ls-remote origin refs/heads/<head>` gives your local tip. The layer is pushed: remove its worktree (in the main repository, switch back to what **Note** of step 1 had you note instead), then its local branch. A refused push, when the branch moved on GitHub during the rework, makes the layer failed.
+- **A layer with tasks whose subagent added no commit**, having only answers to post, is pushed nothing: remove its worktree (in the main repository, switch back to what **Note** of step 1 had you note instead), then its local branch, which has no commit of its own. It then settles as a layer without tasks, below.
+- **A failed layer.** Its work stays on its local branch `rework/<head>`; remove its worktree, or, in the main repository, switch back to what **Note** of step 1 had you note.
 - **A layer without tasks whose parent moved**, approved or not: check it locally. In a temporary worktree, on `rework/<head>` made from `origin/<head>`, merge its parent and run the project's tests, pushing nothing. Green: the layer is unchanged; remove the worktree and its branch. Red: the layer gets a task, "make the layer green on its parent", answering no element; work it as in step 4, in that worktree, then take its turn as a layer with tasks.
-- **A layer whose parent did not move**, unchanged, failed or not taken, merges nothing; without tasks, it stays unchanged.
+- **A layer whose parent did not move**, unchanged or failed, merges nothing; without tasks, it stays unchanged.
 
 A failed layer does not hold back the layers above it.
 
-Done when every layer is pushed, failed, not taken or unchanged.
+Done when every layer is pushed, failed or unchanged.
 
 ### 6. Answer
 
 1. Run `pending` again. Each element it gives that the plan lacks arrived during the rework: note it, with its layer and kind.
 2. Answer every element of the plan once, by `reply`, from the bottom layer up:
    - a task of a layer whose subagent succeeded, pushed or unchanged: the answer its subagent wrote;
-   - a task of a failed layer: "failed, nothing pushed", with the reason and the local branch `rework/<head>`;
-   - a task of a layer not taken: "not reworked", with the reason.
+   - a task of a failed layer: "failed, nothing pushed", with the reason and the local branch `rework/<head>`.
 3. For each task of a pushed layer whose element sits on another layer, post on the target layer `comment <PR> <back-reference>`: the back-reference its subagent wrote, linking the element and the commit.
 4. For each pushed adoption layer, apply the **drift effects** its subagent reported, through `gh`: edit each issue to update with its new body (`gh issue edit <n> --body-file`), close each issue with no drift left with a comment giving the reason and the commit (`gh issue close <n> --comment`), and create each new drift issue with its title, body and labels (`gh issue create`). Then update the section of its PR body that lists its drift issues, creating it when missing, titled in the documents language, so that it lists exactly its drift issues, by kind: the new ones join it, and each closed one stays, struck through and marked closed, its closing comment giving the reason. Keep the section's other text as it is, such as its reminder that closing the PR unmerged means closing the issues it lists, and the rest of the body too.
 5. For each pushed layer, post its **points of attention** as the **Points of attention** clause of `docs/agents/layer.md` posts them (read that clause and its sub-items: the rest is another flow's; in a project without that file, read the same clause of `docs/agents/stacked-delivery.md`), at its new head; those it puts in the body go in a section titled in the documents language and naming this rework. Add its **manual checks** to the body's section that holds them (create it when missing, titled in the documents language), as checkboxes, `- [ ] <text>`, one per check, each marked as coming from this rework. Keep the rest of the body as it is.
@@ -105,9 +105,9 @@ Done when every element of the plan has its answer's link, every back-reference 
 
 ### 7. Restore the main repository
 
-When step 1 noted its branch, and the main repository has no changes: switch it back to that branch, apply the stash set aside at step 1, if any, and drop the stash once applied. When it has changes, touch nothing.
+When you used the main repository, or set changes aside in it, bring it back as **Return** of step 1 says, its last look for changes included.
 
-Done when the main repository is on its noted branch, or left as it is with its changes.
+Done when the main repository is back on what you noted, and each stash you set aside is put back and dropped, or kept because of a conflict.
 
 ### 8. Recap
 
@@ -119,10 +119,10 @@ End on this recap, in your final message only, with no report comment on GitHub:
 - for each pushed adoption layer, its drift issues updated, closed and opened, counted, with their links; the drift effects not applied, a failed `gh` call's or those of a layer not pushed, with their layer;
 - the layers that lost their approval;
 - the layers checked locally, and those whose check failed;
-- each failed layer, with its reason and its local branch; each layer not taken, with its reason;
+- each failed layer, with its reason and its local branch;
 - the layers skipped as draft or above a draft;
 - the elements that arrived during the rework, which wait for the next one;
 - when the review was not requested again, why;
-- when the main repository was left with changes: its branch, and the stash that holds the changes set aside at step 1, if any.
+- what became of the changes set aside in the main repository: put back, or the name and commit of each stash kept; and any stash an interrupted session left.
 
 Done when each item above is given, or "nothing" for an empty one.
