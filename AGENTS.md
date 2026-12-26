@@ -28,6 +28,8 @@ Commands: write each skill or plugin command you give the human in the form of t
 
 Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/stacked-delivery.md`.
 
+Agent check: whenever you run `/implement` outside a stacked delivery, also follow `docs/agents/agent-check.md`.
+
 Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agents/slicing.md`.
 
 Triage: whenever you run `/triage`, however the request is worded, also follow `docs/agents/autonomous-triage.md`.
@@ -36,7 +38,7 @@ Domain docs in change specs: during any grilling, whichever skill runs it, also 
 
 Question rounds: before you put questions to the human in rounds, whichever skill asks them (a grilling, `/adopt-context`'s series), also follow `docs/agents/question-rounds.md`.
 
-Setup version: 00a0a39a8c7100806e33510b9757e0875bd63724
+Setup version: 05dc1b2361331d3644d8e64949d0bbfefa7bbabd
 
 ## README
 
