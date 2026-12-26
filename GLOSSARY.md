@@ -104,6 +104,10 @@ _Avoid_ : dépendance, prérequis
 Ce que l'agent soumet au jugement du relecteur dans une PR : un endroit où, en lisant le diff seul, il pourrait passer à côté de quelque chose ou ne pas être d'accord, ou une décision que l'agent a prise sans l'humain, avec sa raison et ce qu'elle coûte si elle est fausse. Il est ancré quand il porte sur une plage d'une ou de plusieurs lignes d'un fichier du diff, libre sinon. Approuver la PR le tranche.
 _Avoid_ : arbitrage, décision à trancher, remarque, note de revue
 
+**Vérification par l'agent** (*Agent check*) :
+La passe où l'agent lance le produit avec son changement, sans toucher à l'instance que l'humain emploie ni à ses données, et y vérifie lui-même ce que les tests ne prouvent pas.
+_Avoid_ : vérification (seul), essai, test, recette ; à ne pas confondre avec la phase de vérification, où l'humain vérifie
+
 **Vérification manuelle** (*Manual check*) :
 Ce que l'humain vérifie à la main sur une couche, parce que ni les tests ni la revue ne le prouvent.
 _Avoid_ : test manuel, recette
