@@ -85,7 +85,7 @@ Done when every intention the documents state for the context is a rule of the d
 
 Launch one subagent per section of the draft, each with a fresh context, never forked from this conversation, every call in one message so that they run in parallel, with [audit.md](audit.md) as its brief. Give each one the section's text and its rules with their sources, the leads aimed at it, the glossary terms it uses, the context's boundary, and the code paths and modules within it. With no section, give each subagent one part of the code at the boundary instead.
 
-Sort what they return by this table, and record it in the ledger:
+Record what they return in the ledger, and sort by this table what the audit settles alone:
 
 | Case | In the spec | Issue |
 |---|---|---|
@@ -93,15 +93,13 @@ Sort what they return by this table, and record it in the ledger:
 | Documented rule, done otherwise by the code | yes | violation |
 | Documented rule, behaviour absent | no | gap of intention, citing its document |
 | Documented rule, doubtful | no | gap of intention, and a point of attention |
-| Undocumented behaviour, **wanted** | yes | none |
-| Undocumented behaviour, **not wanted** | the rule the human states | violation |
-| Undocumented behaviour, **later** | no | gap without category |
 | Lead from a document, confirmed | as its rule says | violation |
 | Lead from a document, not reproduced | as its rule says | none; a point of attention, "fixed since?" |
 | Lead in a part not audited | — | cited by the audit issue of its part |
-| Document contradicting a rule of a partial spec | the existing rule, intact | gap of intention, citing its document |
 
-An issue's labels and category come from the `Drift` section of `triage-labels.md`, never from this table. A section a subagent could not cover is not audited: it gets one **audit issue**, titled "Audit <part> against the functional spec" in the documents language, which cites the leads aimed at it.
+An undocumented behaviour, and a document that contradicts a rule of a partial spec, wait in the ledger for the human's answer: the table of step 6 says what follows it.
+
+An issue's labels and category come from the `Drift` section of `triage-labels.md`, never from these tables. A section a subagent could not cover is not audited: it gets one **audit issue**, titled "Audit <part> against the functional spec" in the documents language, which cites the leads aimed at it.
 
 Write in each term's `_Code_` line the name the audit found, when that name says the term; a term with no name in the code, or whose name does not say it, goes to step 6.
 
@@ -113,22 +111,34 @@ One series per section, in the grilling format: numbered questions, each with yo
 
 - each behaviour no document describes, stated as the rule it would serve;
 - each term with no faithful name in the code: the human keeps the code's name, or gives the one that holds, and the code then becomes a violation;
-- each contradiction between a document and a rule of a partial spec: the human keeps the rule, and its gap issue carries the document's intention to triage, or corrects the rule themselves;
+- each contradiction between a document and a rule of a partial spec: the human answers **kept**, or **corrected** (with the rule that holds);
 - each ADR proposal;
 - the fate of each document it used: delete a document the draft fully absorbs and that competes with the spec; keep one that is still a source. A document covering several contexts is offered for deletion only at the adoption of the last of them.
 
-A mechanism is never put to the human. For each behaviour, the human answers **wanted**, **not wanted** (with the rule that holds) or **later**; the table of step 5 says what follows.
+A mechanism is never put to the human. For each behaviour, the human answers **wanted**, **not wanted** (with the rule that holds) or **later**.
 
-Done when every series is answered, and the draft and the ledger carry the answers.
+Write nothing an answer decides before it is given. This table says what follows for a behaviour and for a contradiction:
+
+| Question | Answer | In the spec | Issue |
+|---|---|---|---|
+| Undocumented behaviour | **wanted** | yes | none |
+| Undocumented behaviour | **not wanted** | the rule the human states | violation |
+| Undocumented behaviour | **later** | no | gap without category |
+| Document contradicting a rule of a partial spec | **kept** | the existing rule, intact | gap of intention, citing its document |
+| Document contradicting a rule of a partial spec | **corrected** | as its new audit says | as its new audit says |
+
+**Audit again each rule of the draft the human corrects**, whichever question led to it; the rule of a **not wanted** behaviour is no correction, its violation is already known. Once the round is answered, launch one subagent per section concerned, as step 5 does, with the section's text, telling it to audit only the corrected rules, whose source is the human's answer, and the leads aimed at them. Its findings replace the old ones in the ledger, and the table of step 5 sorts them, a corrected rule counting as a documented one. A behaviour no rule describes and no series has held goes to the human in the next round.
+
+Done when every series is answered, every rule the human corrected has the finding of its new audit, or its audit issue in the ledger when it could not be audited, and the draft and the ledger carry the answers and these findings.
 
 ### 7. Review the draft
 
 1. Launch one subagent per functional spec, with a fresh context, never forked from this conversation, with [spec-review.md](spec-review.md) as its brief and the paths of the spec and its glossary: it reads them outside the context that wrote them.
 2. Then call the Skill tool with `grid-review` at the spec hook point, on the adoption draft: each adopted context's `SPEC.md` and `GLOSSARY.md`, and `GLOSSARY-MAP.md`. It returns `## Grids at spec`.
 
-Fix each remark you accept; a fix that would change an intention goes to the human first. Each remark you keep as it is becomes a point of attention, with its justification.
+Fix each remark you accept; a fix that would change an intention goes to the human first, and a rule they then correct is audited again, as step 6 says. Each remark you keep as it is becomes a point of attention, with its justification.
 
-Done when every remark of both reviews is fixed or a point of attention.
+Done when every remark of both reviews is fixed or a point of attention, and every rule corrected here is audited again.
 
 ### 8. Open the adoption PR
 
