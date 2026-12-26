@@ -175,14 +175,14 @@ Done when every layer to review is posted, or the posting stopped.
 
 ### 7. Recap
 
-The test environments stay in place until the recap, so that the human can redo a check while reading the submission. Just before it, shut down and delete them. Then, when an environment lived in the main repository, switch it back to the branch noted in step 4, and apply the stash set aside then, if any, dropping it once applied; when it has changes by then, touch nothing.
+The test environments stay in place until the recap, so that the human can redo a check while reading the submission. Just before it, shut down and delete them. Then, when you used the main repository, or set changes aside in it, bring it back as **Return** of [checking-phase.md](checking-phase.md) says, its last look for changes included.
 
 End on this recap:
 
 - each layer reviewed, with its review's link and event;
 - the layers the human can approve now: nothing requested, refused, failed or postponed, when they did not approve them already;
 - the postponed checks, each with its layer and its reason;
-- the test environments shut down and deleted, what is left and why, and, when an environment lived in the main repository, its state: its branch, and the stash that still holds the changes set aside, if any;
+- the test environments shut down and deleted, what is left and why, and, when you set changes aside in the main repository, what became of them: put back, or the name and commit of each stash kept; and any stash an interrupted session left;
 - what failed after a submission, still to do by hand, and the layers left to post;
 - the skipped layers, with their reason;
 - next: `/rework-stack <PR>` when a posted review requests a change, `/finalize-stack <PR>` otherwise, in this session or another.
