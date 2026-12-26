@@ -165,11 +165,11 @@ La seconde phase d'une revue guidée, ouverte quand chaque élément de la phase
 _Avoid_ : phase de test
 
 **Plan de test** (*Test plan*) :
-Ce qui ouvre la phase de vérification : les environnements de test que l'agent préparera, et l'ordre des vérifications manuelles dans chacun. L'agent ne prépare rien avant que l'humain l'accepte.
+Ce qui ouvre la phase de vérification : les environnements de test que l'agent préparera, et l'ordre des vérifications manuelles dans chacun. L'agent ne prépare rien pour ces vérifications avant que l'humain l'accepte.
 _Avoid_ : plan de vérification
 
 **Environnement de test** (*Test environment*) :
-Ce que l'agent prépare et lance, au haut des couches revues, pour qu'y soient faites une ou plusieurs vérifications manuelles.
+Ce que l'agent prépare et lance en revue guidée, au haut des couches revues, pour que l'humain y fasse des vérifications manuelles ou y essaie ce qu'il veut.
 _Avoid_ : banc de test, env
 
 **Soumission** (*Submission*) :

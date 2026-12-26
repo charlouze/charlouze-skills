@@ -1,6 +1,6 @@
 # The checking phase
 
-What step 4 of [the guided review](SKILL.md) does with the stack's manual checks, from the test plan to their presentation.
+What step 4 of [the guided review](SKILL.md) does with the stack's manual checks, from the test plan to their presentation. **The preparation** and **The main repository** also hold for a test environment the human asks for, manual checks or not.
 
 **The test plan.** Group the manual checks into the test environments they need, at the top of the layers reviewed, since that is what will be merged, and show the plan, in one block:
 
@@ -15,7 +15,7 @@ Ordre : <name> : V<n>, V<m> · <name> : V<k>
 ➡️ Je prépare les environnements ?
 ```
 
-The line `➡️ Je prépare les environnements ?` is fixed. Launch nothing before the human accepts the plan, by `oui` or any go-ahead: a message that does not accept it leaves the plan waiting; answer it, show the plan again when it changes, and take it up at the go-ahead. An environment whose checks are all proposed `reportée` or moot launches nothing: its line says so.
+The line `➡️ Je prépare les environnements ?` is fixed. Launch nothing for these checks before the human accepts the plan, by `oui` or any go-ahead: a message that does not accept it leaves the plan waiting; answer it, show the plan again when it changes, and take it up at the go-ahead. An environment whose checks are all proposed `reportée` or moot launches nothing: its line says so.
 
 **The preparation.** At the go-ahead, prepare and launch, at the top of the layers reviewed, everything that needs neither the human's eyes nor their hands. How to run the product is yours to know, and so is where each environment lives: a worktree of its own, or the main repository when the product requires it. What cannot be prepared, a secret, a device, an account, is left to the human, in the `**À faire**` of its checks. An environment that fails to get ready: say so when you present its checks, and each either leaves the human the missing gesture in its `**À faire**`, or is proposed `reportée`.
 
