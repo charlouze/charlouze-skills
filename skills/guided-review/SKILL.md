@@ -44,7 +44,9 @@ Then read the body of each layer to review, and list every item of the stack bef
 
 A section written as plain text, without boxes, from a project whose instructions predate them: each of its items is an item of the review all the same, but nothing in it can be checked.
 
-Done when you hold the numbered list of every item of the stack, with at least one.
+**No item in the whole stack**: say in one line that there is no item to judge, then go straight to step 5. Neither phase opens.
+
+Done when you hold the numbered list of every item of the stack, or know that it is empty.
 
 ### 2. Present the reading phase
 
