@@ -11,6 +11,7 @@ Read the project's git history policy, `docs/agents/git-history.md`, before your
 - The path of `rework-stack.sh pending`'s output, where each element's messages are found by its id.
 - The reserved globs: paths that only the main repository touches.
 - For an **adoption layer**, a layer that open drift issues cite: those issues, each with its number, link, title and the spec section it targets.
+- The way to run the product, when another layer of the rework had to find it.
 - Your working place: a worktree, or the main repository, on the local branch `rework/<head>`, made from `origin/<head>`.
 
 ## For each task, one response
@@ -45,9 +46,15 @@ Tidy the commits you added among themselves as you like: none of them is pushed 
 
 When the tests are still red after three attempts at fixing them, stop: commit what you have on `rework/<head>`, and report the failure and its reason.
 
-Merge into the layer nothing but what the session asks: its parent, once pushed. When the session resumes you after that merge, resolve the conflict or the red test, rerun the tests, and, after a conflict, `code-review`, without grids, on the commits added since the pushed head; then report again.
+**The agent check.** When the project has `docs/agents/agent-check.md`, follow it next, on what your added commits change. Three things are read otherwise here:
 
-Done when the tests are green and every remark of the review is corrected or justified, or the failure is reported.
+- **A defect that remains** after the three attempts fails the layer when it contradicts what a task asks: stop as for red tests. Otherwise it becomes a point of attention.
+- **A defect foreign to the layer** goes in your report: the session opens its issue.
+- **What to write** goes in your report too: the session writes it in the pull request.
+
+Merge into the layer nothing but what the session asks: its parent, once pushed. When the session resumes you after that merge, resolve the conflict or the red test, rerun the tests, then, after a conflict, `code-review`, without grids, on the commits added since the pushed head, and, in both cases, the agent check of the points the conflict or the fix touches; then report again.
+
+Done when the tests are green, every remark of the review is corrected or justified, and the agent check, if any, is done as its file says, or the failure is reported.
 
 ## Report
 
@@ -59,5 +66,11 @@ Done when the tests are green and every remark of the review is corrected or jus
 - **The drift effects**, on an adoption layer: for each task that changes a rule of the spec, its element's id and each effect, as **Drift effects** describes it, or "none".
 - **Each back-reference**: for each task whose element sits on another layer, a short text for this layer's PR that links the element and the commit.
 - **The points of attention** of your added commits, as the **Points of attention** clause of `docs/agents/layer.md` defines them (read that clause and its sub-items: the rest is another flow's; in a project without that file, read the same clause of `docs/agents/stacked-delivery.md`), decisions you took without the human included. Give an anchored point its file and its range at your tip; a free point has neither. Rank them all together, from the most to the least important, without a cap.
-- **The manual checks**: what the human checks by hand, what neither the tests nor the reviews prove.
-- Or **the failure**: its reason, and the last commit on `rework/<head>`.
+- **The evidence**: what you checked in the agent check, and the method, as *Evidence* of `docs/agents/agent-check.md` describes it, or "none".
+- **The manual checks**: only what the agent check leaves to the human, each ending with its reason, or "none"; in a project without `docs/agents/agent-check.md`, what the human checks by hand, what neither the tests nor the reviews prove.
+- Or, in place of all the above, **the failure**: its reason, and the last commit on `rework/<head>`.
+
+After an agent check, whether the layer succeeded or failed, add:
+
+- **The way to run the product**, when the project says nothing of it and you had to find it: the commands and what keeps your instance apart from the human's, for the layers after you.
+- **The defects foreign to the layer** that it found, each with what the *Drift* section of `docs/agents/triage-labels.md` asks of its issue, or "none".
