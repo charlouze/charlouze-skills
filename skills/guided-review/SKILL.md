@@ -1,13 +1,13 @@
 ---
 name: guided-review
-description: Review a whole stack of PRs with the human in two phases, in a strict format: read every layer first; in the reading phase, present the trivial items in one line each, then in full each layer's points of attention and a rework's answers, and collect the human's verdicts in any order; then open the checking phase on a test plan, prepare and launch the test environments only once the human accepts it, and present the manual checks, each with its environment, the human's gesture and what to look at; then show the submission of the whole stack and post one GitHub review per layer, bottom up, under the human's name, when they say so.
+description: Review a whole stack of PRs with the human in two phases, in a strict format: read every layer first; in the reading phase, present the trivial items in one line each, then in full each layer's points of attention and a rework's answers, and collect the human's verdicts in any order; then open the checking phase on a test plan, prepare and launch the test environments only once the human accepts it, and present the manual checks, each with its environment, the human's gesture and what to look at; prepare a test environment whenever the human asks for one; then show the submission of the whole stack and post one GitHub review per layer, bottom up, under the human's name, when they say so.
 argument-hint: "[a PR of the stack]"
 disable-model-invocation: true
 ---
 
 # Guided review
 
-A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the threads. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the top of the layers reviewed, once they accept your **test plan**. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review, or be **moot**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
+A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the threads. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the top of the layers reviewed, once they accept your **test plan**. Until the recap, they may also ask for a test environment to try what they want. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review, or be **moot**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
 
 Write in the project's documents language, except the format's fixed marks and words, written exactly as this skill writes them whatever that language: a bb plugin reads them to show the review (ADR 0007). The human reads them too: keep to them even outside bb.
 
@@ -21,6 +21,10 @@ Write in the project's documents language, except the format's fixed marks and w
 **The script acts under the human's identity, always.** It drops `GH_TOKEN` and `GITHUB_TOKEN` itself, so `gh` falls back on the human's own account. Run it as your instructions run any `gh` command, identity wrapper included: the script overrides it. On **code 4**, the identity is not a user: tell the human to log in with `gh auth login`, in a `bash` block of its own, and stop.
 
 **What you read yourself**, posting nothing: a layer's diff, by `git` (`git fetch`, then `git diff origin/<base>...origin/<head>`), and its PR body (`gh pr view <n> --json body`), for its manual checks, and for the mark and rank of a body point that has no `check`. The points of attention and a thread's messages come from `notes` only.
+
+## A test environment on request
+
+At any time until the recap, in either phase or during the submission, whether or not the stack has manual checks, the human may ask, in their own words, for a test environment. The request is the go-ahead: prepare it at once, without a test plan, as **On request**, **The preparation** and **The main repository** of [checking-phase.md](checking-phase.md) say; read those three parts alone when the stack has no manual check. One already in place that suits the request serves again.
 
 ## Steps
 
@@ -137,7 +141,7 @@ An item of a section without boxes gets no `checks` entry: its verdict goes to `
 ```
 
 - **The voice.** Every text is the human's: first person, in their words or in words they approved, never starting with `🤖`, which would make it read as yours. Your opinion that the human did not follow stays in the session.
-- **`body`** is never empty: when nothing goes there, a one-line summary of what was reviewed.
+- **`body`** is never empty: when nothing goes there, a one-line summary of what was reviewed. What the human wants changed after trying a test environment goes there too, as **On request** of [checking-phase.md](checking-phase.md) says.
 - **The event.** `REQUEST_CHANGES` as soon as the review carries a request, a refusal or a failure, in `replies` or in `body`; `APPROVE` only when the human says so explicitly, and never with a request; `COMMENT` otherwise. When the human is the PR's author, the script submits `COMMENT` whatever you ask: say so.
 
 Write the files outside the repo, and do not show them. Show the submission instead, in one message, one section per layer to review, bottom up:
@@ -180,11 +184,11 @@ The test environments stay in place until the recap, so that the human can redo 
 End on this recap:
 
 - each layer reviewed, with its review's link and event;
-- the layers the human can approve now: nothing requested, refused, failed or postponed, when they did not approve them already;
+- the layers the human can approve now: nothing requested (a comment made by hand included), refused, failed or postponed, when they did not approve them already;
 - the postponed checks, each with its layer and its reason;
 - the test environments shut down and deleted, what is left and why, and, when you set changes aside in the main repository, what became of them: put back, or the name and commit of each stash kept; and any stash an interrupted session left;
 - what failed after a submission, still to do by hand, and the layers left to post;
 - the skipped layers, with their reason;
-- next: `/rework-stack <PR>` when a posted review requests a change, `/finalize-stack <PR>` otherwise, in this session or another.
+- next: `/rework-stack <PR>` when a posted review, or a comment the human makes by hand, requests a change, `/finalize-stack <PR>` otherwise, in this session or another.
 
 Done when each item above is given, or "nothing" for an empty one.
