@@ -1,0 +1,8 @@
+# The main repository
+
+How [the rework](SKILL.md) uses the main repository without losing the human's changes there. **Return** comes at step 7 of the skill.
+
+- **Note.** The first time you need the main repository, note its branch, or its commit when no branch is checked out. Note also any stash already named exactly `rework-stack #<PR>`: an interrupted session left it there. Leave it as it is, and tell the human about it.
+- **Set aside.** Each time you are about to use it, or to have a subagent use it, and once more before the return, look for changes in it. When there are any, set them aside without asking, untracked files included, and say so: `git stash push --include-untracked -m "rework-stack #<PR>"`. Note the stash's commit, the first in `git stash list --format='%H %gs'` whose message, after `On <branch>: `, is exactly that name, and find the stash again by that commit, never by its position: the worktrees share one list of stashes.
+- **Return.** At the end, an early stop included, switch back to what you noted, then apply the stashes you set aside, from the oldest to the newest, each by its commit (`git stash apply <commit>`), with `git add --all` after each one so that the next can touch the same files. Once they have all had their turn, unstage everything (`git reset`), then drop each one that applied, looking up its current `stash@{n}` from its commit just before each drop.
+- **A return in conflict.** When a stash does not apply cleanly, undo it before the next one: `git reset --hard`, delete the files still untracked among those it put back (`git stash show --only-untracked --name-only <commit>`), then apply again those that had applied, as **Return** says. Keep the stash, and give the human its name and its commit.

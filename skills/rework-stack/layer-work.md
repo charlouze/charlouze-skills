@@ -35,7 +35,7 @@ A correction that changes a behaviour goes through `tdd`; any other change is co
 
 You open, edit and close nothing: the session applies the effects once the layer is pushed.
 
-**Reserved zone.** In a worktree, when a task needs to touch a path that matches a reserved glob, commit your work and hand back before touching it, saying which path: the layer resumes in the main repository.
+**Reserved zone.** In a worktree, when a task needs to touch a path that matches a reserved glob, commit your work and hand back before touching it, saying which path: the layer resumes in the main repository. Changes there that are not yours are the human's: neither commit nor discard them, and name them when you hand back, for the session that launched you to set aside.
 
 Done when every task has its response, its commit when it has one, and, on an adoption layer, its drift effects when it changes a rule of the spec.
 
