@@ -62,7 +62,8 @@ Then present every other item in full, in the list's order, each in this format,
 🔎 **E<n>** - **<title>** : <kind> · #<PR> · `<path>:<start>-<end>`
 
 ```diff
-<the diff excerpt around the range>
+@@ -<old start>,<old count> +<new start>,<new count> @@
+<the lines of the layer's diff around the range>
 ```
 
 - L<n> : <note>
@@ -76,7 +77,8 @@ Then present every other item in full, in the list's order, each in this format,
 ````
 
 - **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them and a colon after. `<kind>` is one of `point ancré` (an anchored point), `point libre` (a free point, an old decision to settle included) or `fil` (a human's thread a rework answered). The ` · `<path>:<start>-<end>`` part, both line numbers even when equal, is for a `point ancré` or a `fil` only. Nothing else goes in the header.
-- **A `point ancré` or a `fil`**: the excerpt of the layer's diff around the range (`path`, from `start` to `line`), in a code block, then your notes, each anchored to the line or the range of lines of the file it comments, `- L<n> : …` or `- L<n>-<m> : …`. What the item says goes first, in notes on its range, so that it reads apart from yours: each message of a thread, a `point ancré`'s included, in a note of its own that opens on its author, `- L<n>-<m> : **<author>** : <message>`, its mark and rank `🤖 <n>/<m>` kept; the `text` of a `point ancré` from the body, in a note that opens on its mark and rank, `- L<n>-<m> : 🤖 <n>/<m> <text>`. Your own notes carry neither author nor mark.
+- **A `point ancré` or a `fil`**: the excerpt of the layer's diff around the range (`path`, from `start` to `line`), in a code block, as one or more chunks, then your notes, each anchored to the line or the range of lines of the file it comments, `- L<n> : …` or `- L<n>-<m> : …`. What the item says goes first, in notes on its range, so that it reads apart from yours: each message of a thread, a `point ancré`'s included, in a note of its own that opens on its author, `- L<n>-<m> : **<author>** : <message>`, its mark and rank `🤖 <n>/<m>` kept; the `text` of a `point ancré` from the body, in a note that opens on its mark and rank, `- L<n>-<m> : 🤖 <n>/<m> <text>`. Your own notes carry neither author nor mark.
+- **A chunk** of the excerpt opens on its own header, `@@ -<old start>,<old count> +<new start>,<new count> @@`, both counts written even when equal to 1 and nothing after the second `@@`. Its numbers are those of the lines in the layer's real diff, and match the lines the chunk shows: when you trim one of git's hunks, work them out again rather than copy its header. A side the chunk shows no line of has count 0 and, as in git, the number of the line before. A chunk skips no line of the diff; to leave lines out, start a new chunk with its own header, never `[…]`. Every line a note cites, when the diff has it, is in a chunk.
 - **A `point libre`**: no excerpt and no notes; the `**Enjeu**` opens on what the point says, its mark and rank first, `**Enjeu** : 🤖 <n>/<m> <text>`, then gives your stake in a paragraph of its own. An old decision to settle has no mark: its `**Enjeu**` opens on its box's text.
 - **The mark and rank** of a body point are those its `check` opens on, else those its line carries in the body, as written there: `🤖` alone when the point has no rank.
 - **The proposed verdict** of an item in full, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`. A refused point can make later ones pointless: say so in their `**Avis**`.
