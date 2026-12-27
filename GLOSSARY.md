@@ -109,7 +109,7 @@ La passe où l'agent lance le produit avec son changement, sans toucher à l'ins
 _Avoid_ : vérification (seul), essai, test, recette ; à ne pas confondre avec la phase de vérification, où l'humain vérifie
 
 **Vérification manuelle** (*Manual check*) :
-Ce que l'humain vérifie à la main sur une couche, parce que ni les tests ni la revue ne le prouvent.
+Ce que l'humain vérifie à la main sur une couche, parce que l'agent n'a pas pu le vérifier lui-même, avec la raison.
 _Avoid_ : test manuel, recette
 
 **Reprise** (*Rework*) :
