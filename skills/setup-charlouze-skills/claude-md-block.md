@@ -19,6 +19,8 @@ Git history: tidy your commits freely until a branch's first push; after it, rew
 
 Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/stacked-delivery.md`.
 
+Agent check: whenever you run `/implement` outside a stacked delivery, also follow `docs/agents/agent-check.md`.
+
 Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agents/slicing.md`.
 
 Triage: whenever you run `/triage`, however the request is worded, also follow `docs/agents/autonomous-triage.md`.
