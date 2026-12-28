@@ -43,17 +43,17 @@ When you run `/implement-spec`, deliver the change spec as one stack of pull req
 
   A fix that departs from the change spec's design is made, and becomes a point of attention, as `Departing from the design` says.
 
-  A stack fixer running short of context stops during step 2, after a finished layer, pushing nothing and having nothing reviewed: it hands back its local branches, the remarks left, and those it fixed or leaves as points of attention, and a fresh stack fixer goes on, given all of it; the one that finishes the last layer alone runs steps 3 to 5.
+  A stack fixer running short of context stops during step 2, after a finished layer, pushing nothing and having nothing reviewed: it hands back its local branches, the remarks left, those it fixed or leaves as points of attention, and the design choices its fixes made, and a fresh stack fixer goes on, given all of it; the one that finishes the last layer alone runs steps 3 to 5.
 
   The stack fixer works in a worktree of its own, and in the main repository for a layer that touches a reserved zone or an agent check that shows only there. There it follows `Note` of `Main repository`, when you had noted nothing yet, and `Set aside`, and leaves the return to you: it hands the main repository back with no changes, and gives you what it noted and the commit of each stash it set aside.
 
-  When done, the stack fixer hands back, for each grid, the remarks fixed and those turned into points of attention, an earlier stack fixer's included; any other point of attention it added; the layer of each point; and the layers it pushed.
+  When done, the stack fixer hands back, for each grid, the remarks fixed and those turned into points of attention, an earlier stack fixer's included; any other point of attention it added; the layer of each point, and which are design choices; and the layers it pushed.
 - **Draft layer.** A stopped ticket's partial work comes last. It waits until every other ticket the run starts is pushed or stopped, and until the stack corrections are done; then its implementer lays it, as `Draft layer` of `docs/agents/layer.md` says. Several stopped tickets give as many draft layers, one above the other. Only a draft layer stacks above a draft layer, so merging the stack stops below the lowest one.
 - **Relaunch.** On a change spec whose stack is still open, first finish each draft layer, from the bottom up, whatever its ticket's label, each by an implementer, as `Relaunch` of `docs/agents/layer.md` says. The following tickets then stack on top. When the whole stack has been merged, start a new stack from `main`.
 - **Report.** Once the stack corrections are done, end the run with one comment on the change spec, in two parts, each under its own heading in the documents language. First, what happened:
   - the stack, by the link `gh stack link` prints (a single ticket's pull request, by its own link), and each layer: its ticket's title and its pull request's link;
   - each point of attention, with its layer;
-  - each layer with many points of attention, beyond about five: its ticket was likely too big, or underspecified;
+  - each layer with many points of attention, beyond about five, design choices not counted: its ticket was likely too big, or underspecified;
   - the lines `docs/agents/subagent-models.md` asks of the end-of-run report;
   - for each grid of the stack review: the remarks fixed, those turned into points of attention, the number discarded, and what its subagent says it did not read;
   - the stopped tickets: each one's question and its draft layer's link;

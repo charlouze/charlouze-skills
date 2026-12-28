@@ -100,8 +100,12 @@ _Avoid_ : implémenteur (celui d'un ticket), finalisation
 Un ticket qui doit être poussé avant qu'un autre démarre : natif quand il est déclaré sur l'issue, déduit quand l'enchaînement de `/implement` le tire des tickets et du code.
 _Avoid_ : dépendance, prérequis
 
+**Choix de conception** (*Design choice*) :
+Un choix de structure qu'un autre module que celui qui le porte doit connaître ou dont il dépend, et auquel il existait une autre solution crédible. Le fichier d'une consigne ou une skill y compte comme un module.
+_Avoid_ : décision technique, détail d'implémentation
+
 **Point d'attention** (*Point of attention*) :
-Ce que l'agent soumet au jugement du relecteur dans une PR : un endroit où, en lisant le diff seul, il pourrait passer à côté de quelque chose ou ne pas être d'accord, ou une décision que l'agent a prise sans l'humain, avec sa raison et ce qu'elle coûte si elle est fausse. Il est ancré quand il porte sur une plage d'une ou de plusieurs lignes d'un fichier du diff, libre sinon. Approuver la PR le tranche.
+Ce que l'agent soumet au jugement du relecteur dans une PR : tout choix de conception, un endroit où, en lisant le diff seul, il pourrait passer à côté de quelque chose ou ne pas être d'accord, ou une décision que l'agent a prise sans l'humain, avec sa raison et ce qu'elle coûte si elle est fausse. Il est ancré quand il porte sur une plage d'une ou de plusieurs lignes d'un fichier du diff, libre sinon. Approuver la PR le tranche.
 _Avoid_ : arbitrage, décision à trancher, remarque, note de revue
 
 **Vérification par l'agent** (*Agent check*) :

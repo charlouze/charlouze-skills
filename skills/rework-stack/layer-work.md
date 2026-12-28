@@ -26,6 +26,8 @@ A correction the layer already holds, pushed by an earlier rework that never ans
 
 **Intent.** When an element contradicts the text of a functional spec, a glossary or a context map that this layer transcribes, change that text in this layer, along with the code. When it contradicts what another layer transcribes, the change spec (the parent issue of the ticket this layer's PR closes), or an ADR, the response is a question that names what would be touched.
 
+**ADRs.** An element that explicitly asks to create or amend an ADR contradicts neither that ADR nor the change spec that gives its text: write it in this layer, along with any code it changes. Whatever else the element contradicts still gets the question. It is the only case where a rework writes one; any other ADR stays a proposal, its text in a point of attention.
+
 A correction that changes a behaviour goes through `tdd`; any other change is covered by the project's tests.
 
 **Drift effects.** On an adoption layer, a task that changes a rule of the functional spec changes the drifts the spec defines: read the drift issues you were given (`gh issue view <n>`) and the code the rule describes, and work out the task's effects on them. Each is one of:
@@ -65,7 +67,7 @@ Done when the tests are green, every remark of the review is corrected or justif
   - when this layer was approved and gets a commit, that it loses its approval.
 - **The drift effects**, on an adoption layer: for each task that changes a rule of the spec, its element's id and each effect, as **Drift effects** describes it, or "none".
 - **Each back-reference**: for each task whose element sits on another layer, a short text for this layer's PR that links the element and the commit.
-- **The points of attention** of your added commits, as the **Points of attention** clause of `docs/agents/layer.md` defines them (read that clause and its sub-items: the rest is another flow's; in a project without that file, read the same clause of `docs/agents/stacked-delivery.md`), decisions you took without the human included. Give an anchored point its file and its range at your tip; a free point has neither. Rank them all together, from the most to the least important, without a cap.
+- **The points of attention** of your added commits, as the **Points of attention** clause of `docs/agents/layer.md` defines them (read that clause and its sub-items: the rest is another flow's; in a project without that file, read the same clause of `docs/agents/stacked-delivery.md`), decisions you took without the human included. Give an anchored point its file and its range at your tip; a free point has neither. Rank them all together, in the order that clause gives.
 - **The evidence**: what you checked in the agent check, and the method, as *Evidence* of `docs/agents/agent-check.md` describes it, or "none".
 - **The manual checks**: only what the agent check leaves to the human, each ending with its reason, or "none"; in a project without `docs/agents/agent-check.md`, what the human checks by hand, what neither the tests nor the reviews prove.
 - Or, in place of all the above, **the failure**: its reason, and the last commit on `rework/<head>`.
