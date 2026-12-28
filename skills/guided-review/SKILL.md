@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Guided review
 
-A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the threads. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the top of the layers reviewed, once they accept your **test plan**. Until the recap, they may also ask for a test environment to try what they want. You list the **trivial** items, those you propose to accept because nothing is left to decide, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review, or be **moot**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
+A **stack** is a sequence of PRs, each based on the one below, reviewed one by one and merged together; each PR is a **layer**. The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** the stack submits to them: its **points of attention**, the human's threads a rework answered, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the threads. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the top of the layers reviewed, once they accept your **test plan**. Until the recap, they may also ask for a test environment to try what they want. You list the **trivial** items, those step 2 lets you propose to accept without presenting them in full, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review, or be **moot**. Once every item has one, you show the **submission**, one review per layer, and post it under the human's name when they say so, so that `/rework-stack`, run afterwards in any session, reads it like any other review.
 
 Write in the project's documents language, except the format's fixed marks and words, written exactly as this skill writes them whatever that language: a bb plugin reads them to show the review (ADR 0007). The human reads them too: keep to them even outside bb.
 
@@ -20,7 +20,7 @@ Write in the project's documents language, except the format's fixed marks and w
 
 **The script acts under the human's identity, always.** It drops `GH_TOKEN` and `GITHUB_TOKEN` itself, so `gh` falls back on the human's own account. Run it as your instructions run any `gh` command, identity wrapper included: the script overrides it. On **code 4**, the identity is not a user: tell the human to log in with `gh auth login`, in a `bash` block of its own, and stop.
 
-**What you read yourself**, posting nothing: a layer's diff, by `git` (`git fetch`, then `git diff origin/<base>...origin/<head>`), and its PR body (`gh pr view <n> --json body`), for its manual checks, and for the mark and rank of a body point that has no `check`. The points of attention and a thread's messages come from `notes` only.
+**What you read yourself**, posting nothing: a layer's diff, by `git` (`git fetch`, then `git diff origin/<base>...origin/<head>`), and its PR body (`gh pr view <n> --json body`), for its manual checks, and for the mark and rank of a body point that has no `check`; the ADRs and the functional specs its items touch; and the change spec, when there is one: the parent of the ticket the layer's body names, unless that parent is a lot. Without one, read that ticket: it stands for the change spec. The points of attention and a thread's messages come from `notes` only.
 
 ## A test environment on request
 
@@ -50,7 +50,19 @@ Done when you hold the numbered list of every item of the stack, or know that it
 
 ### 2. Present the reading phase
 
-Sort the reading phase's items first, so that the human's attention goes where it is needed. An item is **trivial** when you propose `ok`, you have checked what it says against the diff, a wrong verdict would cost next to nothing, and it leaves the human nothing to choose. A manual check is never trivial: only the human can do it. Never trivial either: a point that says not to merge, or that comes with an ADR proposal; a body point and a thread that may be the same point; a thread whose rework answered by a question or a disagreement. In doubt, it is not trivial.
+Sort the reading phase's items first, so that the human's attention goes where it is needed. An item is **trivial** when you propose `ok`, you have checked what it says against the diff, and neither rule below keeps it in full. In doubt, it is not trivial.
+
+- **Design choices.** Hold each item yourself against this definition, whatever its text or its rank says of it:
+
+  **A design choice** is a choice of structure that a module other than the one that carries it must know or depends on, and to which there was another credible solution: a split into modules, an interface, the direction of a dependency, the shape of stored or exchanged data, a library, a pattern others will have to follow. A detail internal to one module is none. In instructions, a file or a skill counts as a module: the file a rule lives in, who reads it and when, and a format that another reads are design choices; a text moved without changing who reads it is none.
+
+  A design choice is trivial only when it applies an **accepted ADR**, which its line names in the reason: an ADR of the trunk, or one the stack writes because its change spec gives it. An ADR text only proposed in a point is not accepted, nor is an ADR that only a ticket standing for the change spec gives. Any other design choice is presented in full, one that departs from an ADR included. When the change spec, or the ticket that stands for it, holds the choice, its `**Avis**` says so and cites the passage: the human may never have approved it.
+- **Never trivial**, even a design choice that applies an accepted ADR:
+  - what changes the user's main path, can lose or expose data, acts under the human's name, or contradicts a functional spec or an ADR;
+  - a point that says not to merge, or that comes with an ADR proposal;
+  - a body point and a thread that may be the same point;
+  - a thread whose rework answered by a question or a disagreement;
+  - a manual check: only the human can do it.
 
 Open on the trivial items, when there are any, those of the whole stack in one list, one line each, in the list's order:
 
@@ -83,7 +95,7 @@ Then present every other item in full, in the list's order, each in this format,
 - **A chunk** of the excerpt opens on its own header, `@@ -<old start>,<old count> +<new start>,<new count> @@`, both counts written even when equal to 1 and nothing after the second `@@`. Its numbers are those of the lines in the layer's real diff, and match the lines the chunk shows: when you trim one of git's hunks, work them out again rather than copy its header. A side the chunk shows no line of has count 0 and, as in git, the number of the line before. A chunk skips no line of the diff; to leave lines out, start a new chunk with its own header, never `[…]`. Every line a note cites, when the diff has it, is in a chunk.
 - **A `point libre`**: no excerpt and no notes; the `**Enjeu**` opens on what the point says, its mark and rank first, `**Enjeu** : 🤖 <n>/<m> <text>`, then gives your stake in a paragraph of its own. An old decision to settle has no mark: its `**Enjeu**` opens on its box's text.
 - **The mark and rank** of a body point are those its `check` opens on, else those its line carries in the body, as written there: `🤖` alone when the point has no rank.
-- **The proposed verdict** of an item in full, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`. A refused point can make later ones pointless: say so in their `**Avis**`.
+- **The proposed verdict** of an item in full, one paragraph on its `➡️` line: `➡️ ok`, or `➡️ Demander : « <the request, in the human's voice> »`. For a proposed ADR, new or amended, it is the request to write it: `ok` would close the point with nobody writing it. A refused point can make later ones pointless: say so in their `**Avis**`.
 
 You may spread the items over several messages, by layer for instance: they form one series until the human answers.
 
