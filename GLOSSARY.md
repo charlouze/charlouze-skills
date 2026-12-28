@@ -92,6 +92,10 @@ _Avoid_ : revue rapide
 La passe où les grilles jugent une fois, en fin d'enchaînement, le diff des couches prêtes à relire qu'il a livrées.
 _Avoid_ : revue poussée, revue finale ; à ne pas confondre avec la revue guidée, celle de l'humain
 
+**Relevé de conception** (*Design survey*) :
+La passe où un sous-agent cherche, une fois les corrections de pile poussées, les choix de conception des couches prêtes à relire qu'aucun point d'attention ne déclare. Il recense, sans juger.
+_Avoid_ : revue de conception, inventaire ; à ne pas confondre avec la conception, le point d'accroche des grilles
+
 **Correcteur de pile** (*Stack fixer*) :
 Le sous-agent qui corrige, dans les couches fautives, ce que la revue de pile a rendu.
 _Avoid_ : implémenteur (celui d'un ticket), finalisation
