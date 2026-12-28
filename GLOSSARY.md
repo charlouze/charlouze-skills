@@ -161,7 +161,7 @@ Le verdict que l'agent propose pour un élément, et que l'humain adopte d'un «
 _Avoid_ : recommandation
 
 **Élément trivial** (*Trivial item*) :
-Un élément que l'agent propose d'accepter parce qu'il n'y reste rien à trancher, présenté en une ligne avec la raison, et que l'humain accepte en ne le rouvrant pas.
+Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que s'il applique une ADR acceptée, que sa ligne nomme : une ADR du tronc, ou une que la pile écrit parce que sa spec de changement la donne.
 _Avoid_ : élément mineur, évident
 
 **Phase de lecture** (*Reading phase*) :
