@@ -1042,6 +1042,36 @@ Question rounds: follow the file.}" >/dev/null
   assert_eq '["current","none"]' "$(file_entry docs/agents/layer.md '[.state, .action]')" "file identical to the plugin's"
 }
 
+@test "a rerun on a project set up before the single pull request removes the stacked delivery files and line, asks when edited, and adds the ones that replace them" {
+  local base="${V1_BLOCK/Grids: one./Grids: one.
+
+Stacked delivery: follow the file.}"
+  plugin_version "Stack" <<<"$base" >/dev/null
+  v1=$(files_version "Stack files" "stacked-delivery.md|Stack." "layer.md|Layer.")
+  plugin_version "Single pull request" <<<"${base/Stacked delivery: follow the file./Delivery: follow the file.}" >/dev/null
+  files_version "Delivery files" "stacked-delivery.md|" "layer.md|" "delivery.md|Deliver." "ticket-work.md|Work." >/dev/null
+  publish
+  sed -e 's/<language>/French/' -e "s/<commit>/$v1/" <<<"$base" | project_block "Set up the stack"
+  file_in_project "$STACKED_FILE" "Stack."
+  file_in_project docs/agents/layer.md "Layer."
+  project_commit "Add the stack files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["obsolete","remove"]' "$(file_entry "$STACKED_FILE" '[.state, .action]')" "stacked delivery file"
+  assert_eq '["obsolete","remove"]' "$(file_entry docs/agents/layer.md '[.state, .action]')" "layer file"
+  assert_eq '["obsolete","remove"]' "$(entry 'Stacked delivery' '[.state, .action]')" "old line"
+  assert_eq '["missing","add"]' "$(file_entry docs/agents/delivery.md '[.state, .action]')" "delivery file"
+  assert_eq '["missing","add"]' "$(file_entry docs/agents/ticket-work.md '[.state, .action]')" "ticket work file"
+  assert_eq '["missing","add"]' "$(entry 'Delivery' '[.state, .action]')" "new line"
+
+  file_in_project docs/agents/layer.md "Layer mine."
+  project_commit "Edit the layer file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["edited-obsolete","ask"]' "$(file_entry docs/agents/layer.md '[.state, .action]')" "edited layer file"
+}
+
 @test "a rerun on a project set up before the agent check adds its file and its line, after Grids, without a question" {
   v1=$(plugin_version "No agent check" <<<"$V1_BLOCK")
   plugin_version "Agent check line" <<<"${V1_BLOCK/Grids: one./Grids: one.

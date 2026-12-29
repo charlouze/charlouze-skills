@@ -533,13 +533,15 @@ fi
 
 setup_dir=skills/setup-charlouze-skills
 # Les consignes-fichiers : docs/agents/<nom>.md, dont le texte est $setup_dir/<nom>.md.
-file_instructions=(change-spec git-history stacked-delivery layer agent-check slicing autonomous-triage domain-docs question-rounds subagent-models)
+file_instructions=(change-spec git-history delivery ticket-work agent-check slicing autonomous-triage domain-docs question-rounds subagent-models)
+# Celles que le plugin ne porte plus, gardées ici pour qu'une relance les retire.
+dropped_file_instructions=(stacked-delivery layer)
 {
   classify_source "$instructions_file" $setup_dir/claude-md-block.md template_plugin_block plugin_block
   for file in docs/agents/domain.md docs/agents/triage-labels.md; do
     classify_source $file $setup_dir/matt-files.md "matt_tagged(\"$file\")" tagged_sections
   done
-  for name in "${file_instructions[@]}"; do
+  for name in "${file_instructions[@]}" "${dropped_file_instructions[@]}"; do
     classify_source docs/agents/$name.md $setup_dir/$name.md 'whole_file("file")' 'whole_file("file")'
   done
   # Un plugin qui ne porte pas le défaut ne porte pas la déclaration ; une consigne dont
