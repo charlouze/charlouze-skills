@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Le script de la revue guidée : il lit les points d'attention d'une pile, et y poste
-# les verdicts de l'humain. Il est le seul à lire les points d'attention de la
-# revue guidée et le seul à poster ses verdicts. La pile elle-même, sa forme et
-# les couches sautées, il la lit par `scripts/stack.sh`, à la racine du plugin.
+# Le script de la revue guidée : il lit une PR et ses points d'attention, et y
+# poste les verdicts de l'humain. Il est le seul à lire les points d'attention de
+# la revue guidée et le seul à poster ses verdicts. La PR et son approbation, la
+# marque de l'agent, la lecture des fils de revue et la ligne `🔀`, il les tient de
+# `scripts/pull-request.sh`, à la racine du plugin, qu'il partage avec
+# `rework-pr.sh`, le script de la reprise.
 #
 #   guided-review.sh notes <PR>
 #   guided-review.sh submit <PR> <fichier>
@@ -15,19 +17,17 @@
 #
 # Un point d'attention est reconnu à la marque de l'agent, `🤖` au début d'un
 # message, sous quelque identité qu'il soit posté, comme `rework-pr.sh`
-# reconnaît un message de l'agent : la marque et la lecture des fils, ces deux
-# scripts les tiennent de `scripts/pull-request.sh`, à la racine du plugin. Ce que
-# celui-ci poste, sous le nom de l'humain, ne la porte jamais.
+# reconnaît un message de l'agent. Ce que ce script poste, sous le nom de
+# l'humain, ne la porte jamais.
 #
-# `notes` lit la pile depuis n'importe laquelle de ses PR, comme `stack.sh`, puis
-# les fils de ses couches, pagination comprise, et rend un document JSON :
-#   {"trunk": "<branche>", "layers": [<couche>, … du bas vers le haut]}
-# Une couche donne {number, title, head, base, author}, puis soit `skipped`, la
-# raison pour laquelle elle est sautée, telle que `stack.sh` la donne (`draft`,
-# `above draft`, `approved`), soit `source` et `notes`. `source` dit où l'agent
-# a dû écrire ses points d'attention ancrés, ceux qui portent sur une plage d'un
-# fichier :
-#   threads  l'auteur de la PR n'est pas un utilisateur (l'agent a son identité) :
+# `notes` lit la PR, en draft, approuvée ou non : l'appelant décide de ce qu'il en
+# fait. Il lit ses fils, pagination comprise, et rend un document JSON :
+#   {number, title, head, trunk, author: {login, app}, draft, approval, source,
+#    notes: [<note>, …]}
+# Les premiers champs sont ceux que donne `pull-request.sh`. `source` dit où
+# l'agent a dû écrire ses points d'attention ancrés, ceux qui portent sur une plage
+# d'un fichier :
+#   threads  l'auteur de la PR est une app (l'agent a son identité) :
 #            dans des fils de revue
 #   body     sinon : dans le corps de la PR
 # Les points libres vivent toujours dans le corps.
@@ -37,16 +37,19 @@
 # espace, que de tickets concernés, ou aucun. Un ticket cité plus loin dans le
 # texte, ou après une marque sans rang, n'est pas rattaché au point.
 #
-# `notes` donne tous les points d'attention de la couche, puis les fils de
-# l'humain auxquels une reprise a répondu. Des fils, il prend les fils à juger,
+# `notes` donne tous les points d'attention de la PR, puis les réponses d'une
+# reprise aux commentaires de l'humain. Des fils, il prend les fils à juger,
 # les fils non résolus dont le dernier message porte la marque, chacun {kind, id,
-# url, path, start, line, [rank,] [tickets,] messages: [{author, body}, …]},
+# url, path, start, line, [rank,] [tickets,] [before, after,] messages: [{author, body}, …]},
 # `start` et `line` la première et la dernière ligne de sa plage, celle d'origine
 # quand le fil est périmé, de l'un de ces genres :
-#   note     un point d'attention : son premier message porte aussi la marque ;
+#   note     un point d'attention : tous ses messages portent la marque ;
 #            `rank` est le n de son `🤖 n/m`, absent quand il manque ; `tickets`,
 #            les numéros des tickets que sa forme nomme, absent quand il n'y en a pas
-#   answer   un fil ouvert par l'humain auquel une reprise a répondu
+#   answer   un fil où l'humain a écrit, qu'il l'ait ouvert ou qu'il y ait répondu à
+#            un point d'attention, et où une reprise a répondu ; `before` et `after`,
+#            les commits qui entourent ce que cette réponse a changé, tirés de la
+#            ligne `🔀` du dernier message, absents quand il ne finit pas par elle
 # Les `note` des fils ne comptent que quand `source` est `threads`. Du corps, il
 # prend chaque ligne de liste qui s'ouvre sur la marque,
 # `- [ ] 🤖 <n>/<m> #<ticket> <texte>`, avec ou sans case, rang, ticket ou
@@ -64,7 +67,7 @@
 # Il les classe ainsi : les points des fils et du corps par rang, ceux sans rang
 # ensuite, puis les `answer`.
 #
-# `submit` soumet la revue d'une couche, d'après un fichier JSON :
+# `submit` soumet la revue de la PR, d'après un fichier JSON :
 #   {"event": "COMMENT" | "REQUEST_CHANGES" | "APPROVE", "body": "…",
 #    "replies": [{"thread": "<id>", "body": "…"}],
 #    "resolve": ["<id de fil>"],
@@ -83,10 +86,9 @@
 #   {"review": "<lien>", "event": "<événement soumis>", "failed": ["resolve <id>" | "checks", …]}
 #
 # Code : 0 fait, 1 échec de `gh` (pour `submit`, après la soumission : ce qui a
-# échoué est dans `failed`), 2 usage, 3 pile qui fourche (deux PR ouvertes sur
-# une même base, nommées sur la sortie d'erreur), 4 identité qui n'est pas un
-# utilisateur, 5 soumission refusée (la raison sur la sortie d'erreur). En échec,
-# `notes` n'écrit rien sur sa sortie.
+# échoué est dans `failed`), 2 usage, 4 identité qui n'est pas un utilisateur,
+# 5 soumission refusée (la raison sur la sortie d'erreur). En échec, `notes`
+# n'écrit rien sur sa sortie.
 #
 # Demande bash 4.4 ou plus récent, gh et jq.
 
@@ -118,12 +120,9 @@ j() { jq "$@" | tr -d '\r'; }
 
 j -n 1 >/dev/null 2>&1 || leave 1 "guided-review.sh: jq not found"
 
-# Les scripts partagés, à la racine du plugin : celui qui lit la pile ; la
-# marque et la lecture des fils, avec la reprise.
-shared="$(dirname "${BASH_SOURCE[0]}")/../../../scripts"
-stack_script="$shared/stack.sh"
+# La lecture d'une PR et de ses échanges, partagée avec la reprise.
 # shellcheck source=../../../scripts/pull-request.sh
-source "$shared/pull-request.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/pull-request.sh"
 
 # Le login de l'humain, dans `human`. Toute autre identité arrête tout, code 4.
 identify() {
@@ -131,19 +130,6 @@ identify() {
   user=$(gh api user 2>/dev/null) || leave 4 "guided-review.sh: gh api user refused: log in with gh auth login"
   [ "$(j -r .type <<<"$user")" = User ] || leave 4 "guided-review.sh: $(j -r .login <<<"$user") is not a user"
   human=$(j -r .login <<<"$user")
-}
-
-# La pile, lue par `stack.sh`, dans `stack_json`. Une pile qui fourche garde son
-# code 3, et `stack.sh` en a déjà nommé les PR sur la sortie d'erreur ; tout
-# autre échec sort avec le code 1.
-read_stack() { # PR
-  local code=0
-  stack_json=$(bash "$stack_script" "$1") || code=$?
-  case $code in
-    0) ;;
-    3) decided=yes && exit 3 ;;
-    *) exit 1 ;;
-  esac
 }
 
 # La forme d'un point d'attention, en jq : d'un texte qui s'ouvre sur la marque,
@@ -157,23 +143,22 @@ jq_point='
 
 # Les fils à juger d'une PR, en JSON.
 to_judge() { # numéro source
-  threads "$1" | j -sc --arg mark "$mark" --arg source "$2" "$jq_by_agent$jq_point"'
+  threads "$1" | j -sc --arg mark "$mark" --arg source "$2" "$jq_by_agent$jq_change$jq_point"'
     [.[] | select((.isResolved | not) and (.comments.nodes | last | by_agent)) | .comments.nodes as $messages
-      | {kind: (if $messages[0] | by_agent then "note" else "answer" end),
+      | (if all($messages[]; by_agent) then "note" else "answer" end) as $kind
+      | {kind: $kind,
          id, url: $messages[0].url, path,
          start: (if .line then .startLine // .line else .originalStartLine // .originalLine end),
          line: (.line // .originalLine)}
-      + (if $messages[0] | by_agent then $messages[0].body | point | del(.text) else {} end)
+      + (if $kind == "note" then $messages[0].body | point | del(.text)
+         else ([$messages | last | change] | first // {}) end)
       + {messages: [$messages[] | {author: (.author.login // "ghost"), body}]}]
     | map(select(.kind == "answer" or $source == "threads"))'
 }
 
-# L'auteur d'une PR et la source de ses points d'attention, en JSON.
-# `gh pr view` préfixe de `app/` le login d'une app.
-pr_author() { # numéro
-  gh pr view "$1" --json author | j -c '.author
-    | {author: (.login // "ghost"),
-       source: (if (.is_bot // false) or (.login // "" | startswith("app/")) then "threads" else "body" end)}'
+# Une PR et la source de ses points d'attention, en JSON.
+pull_request_with_source() { # numéro
+  pull_request "$1" | j -c '. + {source: (if .author.app then "threads" else "body" end)}'
 }
 
 # Les points d'attention du corps d'une PR, en JSON, dans l'ordre du corps, sans
@@ -192,34 +177,17 @@ body_points() { # numéro
      | if $line | startswith("- [ ] ") then .check = ($line | ltrimstr("- [ ] ")) else . end]'
 }
 
-# Une couche : ce qui la décrit, puis la raison pour laquelle elle est sautée,
-# ou sa source et ses points d'attention, en un seul classement.
-layer() { # couche-lue-par-stack.sh
-  local number info source
-  number=$(j -r .number <<<"$1")
-  info=$(pr_author "$number")
-  source=$(j -r .source <<<"$info")
-  if [ -n "$(j -r '.skipped // ""' <<<"$1")" ]; then
-    j -c --argjson info "$info" '{number, title, head, base, author: $info.author, skipped}' <<<"$1"
-  else
-    j -c --argjson info "$info" --argjson threads "$(to_judge "$number" "$source")" \
-      --argjson body "$(body_points "$number")" '
-      # Les points par rang, ceux sans rang ensuite, puis les réponses des reprises.
-      def ranked: (map(select(.rank)) | sort_by(.rank)) + map(select(.kind != "answer" and (.rank | not)))
-        + map(select(.kind == "answer"));
-      {number, title, head, base, author: $info.author, source: $info.source, notes: ($threads + $body | ranked)}' <<<"$1"
-  fi
-}
-
 notes() { # PR
-  local human stack_json stack_layer all=""
+  local human info threads body
   identify
-  read_stack "$1"
-  # Rien n'est écrit avant que toutes les couches soient lues.
-  while IFS= read -r stack_layer; do
-    all+="$(layer "$stack_layer")"$'\n'
-  done < <(j -c '.layers[]' <<<"$stack_json")
-  j -s --arg trunk "$(j -r .trunk <<<"$stack_json")" '{trunk: $trunk, layers: .}' <<<"$all"
+  info=$(pull_request_with_source "$1")
+  threads=$(to_judge "$1" "$(j -r .source <<<"$info")")
+  body=$(body_points "$1")
+  # Les points par rang, ceux sans rang ensuite, puis les réponses des reprises.
+  j -sc '
+    def ranked: (map(select(.rank)) | sort_by(.rank)) + map(select(.kind != "answer" and (.rank | not)))
+      + map(select(.kind == "answer"));
+    .[0] + {notes: (.[1] + .[2] | ranked)}' <<<"$info"$'\n'"$threads"$'\n'"$body"
 }
 
 # Coche dans un corps de PR, en JSON, la première ligne non cochée de chaque
@@ -306,15 +274,13 @@ finish_review() { # PR soumission
 }
 
 submit() { # PR fichier
-  local human submission info author pr human_author reason event url failed=()
+  local human submission info pr human_author reason event url failed=()
   identify
   submission=$(j -c . "$2" 2>/dev/null) && [ "$(j -r type <<<"$submission")" = object ] \
     || leave 5 "the submission is not a JSON object"
-  info=$(pr_author "$1")
-  author=$(j -r '.author | sub("^app/"; "") | sub("\\[bot\\]$"; "") | ascii_downcase' <<<"$info")
+  info=$(pull_request_with_source "$1")
   pr=$(gh pr view "$1" --json body,id)
-  human_author=false
-  [ "$author" = "$(j -nr --arg h "$human" '$h | ascii_downcase')" ] && human_author=true
+  human_author=$(j --arg human "$human" '(.author.app | not) and (.author.login | ascii_downcase) == ($human | ascii_downcase)' <<<"$info")
   reason=$(refusal "$submission" "$(j -c .body <<<"$pr")" "$(to_judge "$1" "$(j -r .source <<<"$info")")" "$human_author")
   [ -z "$reason" ] || leave 5 "submission refused: $reason"
 

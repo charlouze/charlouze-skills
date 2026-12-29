@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Un `gh` simulé pour les tests des scripts qui lisent GitHub, `stack.sh`,
-# `rework-pr.sh`, `guided-review.sh` et `classify-instructions.sh` : il répond, à
+# Un `gh` simulé pour les tests des scripts qui lisent GitHub, `rework-pr.sh`,
+# `guided-review.sh` et `classify-instructions.sh` : il répond, à
 # partir d'un monde JSON préparé par le test, aux seules commandes que les scripts
 # lancent, et garde ce qu'on lui poste. Ni GitHub ni réseau.
 #
@@ -75,18 +75,6 @@ pr_edit() { # numéro --body corps
   update_world '(.prs[] | select(.number == $n) | .body) = $body' --argjson n "$1" --arg body "$body"
   j -nc --argjson n "$1" --arg body "$body" '{on: "body", pr: $n, body: $body}' >>"$log"
   echo "https://github.com/o/r/pull/$1"
-}
-
-pr_list() { # --base|--head branche --state open --json number
-  local key
-  case $1 in
-    --base) key=baseRefName ;;
-    --head) key=headRefName ;;
-    *) fail "pr list: unexpected arguments: $*" ;;
-  esac
-  [ "$3 $4 $5 $6" = "--state open --json number" ] || fail "pr list: unexpected arguments: $*"
-  j -c --arg key "$key" --arg branch "$2" \
-    '[.prs[] | select(.state == "OPEN" and .[$key] == $branch) | {number}]' "$world"
 }
 
 # L'historique d'un dépôt, lu dans FAKE_GH_GIT comme GitHub le donne : les
@@ -301,7 +289,6 @@ answer() { # opération
 
 case "${1:-} ${2:-}" in
   "pr view") shift 2 && pr_view "$@" ;;
-  "pr list") shift 2 && pr_list "$@" ;;
   "pr edit") shift 2 && pr_edit "$@" ;;
   "api graphql") shift 2 && api_graphql "$@" ;;
   "api user") j -nc --arg login "$user" --arg type "${FAKE_GH_USER_TYPE:-User}" '{login: $login, type: $type}' ;;
