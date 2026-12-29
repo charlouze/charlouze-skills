@@ -20,15 +20,15 @@ Code review: whenever you run `code-review`, whoever asked for it, give its Stan
 
 Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.md`.
 
-Git history: tidy your commits freely until a branch's first push; after it, rewrite nothing (no `rebase`, `commit --amend` or `push --force`) until the whole stack is approved, and correct with `fixup!` or `amend!` commits, propagated by merge. Follow `docs/agents/git-history.md`.
+Git history: before you commit, rebase or push, follow `docs/agents/git-history.md`. A pull request ready for review is neither rewritten nor added to until you make it a draft again; an approved one is merged as it stands.
+
+Delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references, a ticket labelled `lot`, or a single ticket whose comments link the branch of its stopped or taken-out work, also follow `docs/agents/delivery.md`.
 
 Models: the model and effort of the subagent roles declared in `docs/agents/models.md` follow `docs/agents/subagent-models.md`. Every other subagent keeps the session's model and effort.
 
 Commands: write each skill or plugin command you give the human in the form of the harness you run in. The plugin's texts give Claude Code's form (`/guided-review <PR>`, `claude plugin install …`, `/reload-plugins`): translate it when you run in another harness. `gh` and `git` commands stay as they are.
 
-Stacked delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/stacked-delivery.md`.
-
-Agent check: whenever you run `/implement` outside a stacked delivery, also follow `docs/agents/agent-check.md`.
+Agent check: whenever `/implement` works outside a run (a single ticket that `Delivery` does not name, a lot with one open sub-ticket, a description), also follow `docs/agents/agent-check.md`.
 
 Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agents/slicing.md`.
 
@@ -38,7 +38,7 @@ Domain docs in change specs: during any grilling, whichever skill runs it, also 
 
 Question rounds: before you put questions to the human in rounds, whichever skill asks them (a grilling, `/adopt-context`'s series), also follow `docs/agents/question-rounds.md`.
 
-Setup version: 1db624114cace6d67193708191e5db893b6d8293
+Setup version: f4e649c7e0ca2710a6dc78ea23e639662fb0d1d9
 
 ## README
 
