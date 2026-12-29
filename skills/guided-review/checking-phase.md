@@ -31,7 +31,7 @@ The line `➡️ Je prépare les environnements ?` is fixed. Launch nothing for 
 - **Your reply** is free text, outside the strict format: how to reach the environment once it is ready, or what keeps it from being ready, and the gestures left to the human.
 - **The review goes on where it was.** A test plan that is waiting still waits for its own go-ahead.
 - **What the human observes there and wants changed** goes in the `body` of the review of the layer that brings the behaviour; ask which one when you cannot tell. It is no item: it gets no number, and the submission shows it in the `**Message**`.
-  - **That layer is `skipped`, or its review already posted**: use the nearest layer above whose review is still to post, naming in the text the layer that brings the behaviour: `/rework-stack` does not read an approved layer's comments, but takes a request down to the layer it concerns.
+  - **That layer is `skipped`, or its review already posted**: use the nearest layer above whose review is still to post, naming in the text the layer that brings the behaviour: `/rework-pr` does not read an approved PR's comments.
   - **No such layer is left**: say so. The human comments it themselves, on the PR of that layer or of the nearest one above it, neither approved, draft nor above a draft, or else keeps it for after the merge.
 
 **The checks.** Present the checks of each environment once it is ready, in the plan's order, each in full, never in one line, items separated by a line `---`:

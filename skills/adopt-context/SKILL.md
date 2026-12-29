@@ -12,7 +12,7 @@ The human runs the **adoption** on one or more contexts of a project that alread
 - **A document** is any source of intention: a file of the repo outside the code, an issue of the project (a change spec, a ticket, a grilling resolution), the root glossary, a context's partial functional spec, or what the human names. A document is authoritative only on the intentions it states, never on mechanisms.
 - **A lead** is a violation a document asserts: a clue for the audit, never a fact.
 - **The adoption draft** is what the adoption writes before its PR: each adopted context's functional spec and glossary, and their lines of the context map.
-- **The adoption PR** carries the draft, without code, to `main`: a stack of one layer.
+- **The adoption PR** carries the draft, without code, to `main`.
 - **The ledger** is your working record, in a file outside the repo, kept from step 2 to the end: each document with its date and kind; each rule of the draft with its source document and its audit finding; each lead; each question put to the human and their answer; each issue to open; each **point of attention**, as the **Points of attention** clause of `docs/agents/ticket-work.md` defines one (read that clause and its sub-items: the rest is another flow's), free most often.
 
 The arguments name, all optional, the contexts to adopt, the documents that matter, and the issues the PR closes. With none, propose the contexts at step 3.
@@ -23,7 +23,7 @@ Read before starting, and hold to them throughout:
 - `docs/agents/domain.md`: the glossary format, the context map and the subdomain;
 - `docs/agents/triage-labels.md`: the triage roles' labels and the `Drift` section;
 - `docs/agents/issue-tracker.md`: how to create an issue;
-- `docs/agents/git-history.md`: the git history policy, which the adoption PR follows up to its finalization.
+- `docs/agents/git-history.md`: the git history policy, which the adoption PR follows up to its merge.
 
 Run `git` and `gh` as your instructions say, through the identity wrapper they give, if any. Write the draft, the issues and the PR in the project's documents language (the `Language of produced documents` line of the instructions file).
 
@@ -161,4 +161,4 @@ Done when the PR's body holds every section, every issue of the ledger is open a
 
 ### 9. Report
 
-End on one message: the PR's link; the number of issues created by kind (violation, gap of intention, gap without category, audit); and what is left to the human: review the PR, then `/rework-stack` on their comments, `/finalize-stack` once it is approved, and the merge.
+End on one message: the PR's link; the number of issues created by kind (violation, gap of intention, gap without category, audit); and what is left to the human: review the PR, then `/rework-pr <PR>` on their comments, and, once it is approved, the merge, its command, `gh pr merge <PR> --merge`, in a `bash` block of its own.

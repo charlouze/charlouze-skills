@@ -1,6 +1,6 @@
 # The GitHub settings
 
-The git history policy needs the GitHub repository to merge a stack as one merge commit, titled by its top pull request, and to dismiss an approval when its layer changes: on `main`, `git log --first-parent` then shows one line per stack, and what lands is what was approved. These settings live on GitHub, not in the working tree: the setup reads them with `gh`, proposes those that are missing, and applies them only after their own yes.
+The git history policy needs the GitHub repository to merge a pull request as a merge commit, titled by the pull request, and to dismiss an approval when the pull request changes: on `main`, `git log --first-parent` then shows one line per pull request, and what lands is what was approved. These settings live on GitHub, not in the working tree: the setup reads them with `gh`, proposes those that are missing, and applies them only after their own yes.
 
 `<owner>/<repo>` is the GitHub remote step 1 found, `origin` when several remotes point at `github.com`, and `<branch>` the repository's default branch, `.default_branch` of the first read below.
 
@@ -24,7 +24,7 @@ A private repository on a free plan has neither rulesets nor branch protection: 
 - **A setting in place plans nothing**, and goes in no part of the report.
 - **An unread setting**, because `gh` is disconnected (step 2), a read fails, or a field is left out: plan nothing to apply for it. List its command below under **Left to you**, to run after checking the setting.
 - **A missing setting**: plan its command below.
-- **An unavailable setting**: plan nothing, and list it under **Left to you** without a command: GitHub offers it there only on a paid plan or once the repository is public. Until then, nothing on the server dismisses an approval when its layer changes, so the human checks before merging that no commit came after their approval.
+- **An unavailable setting**: plan nothing, and list it under **Left to you** without a command: GitHub offers it there only on a paid plan or once the repository is public. Until then, nothing on the server dismisses an approval when the pull request changes, so the human checks before merging that no commit came after their approval.
 
 The merge settings, in one command that sends only the fields of the missing settings. `merge_commit_title` and `merge_commit_message` go together: when either is missing, send both.
 

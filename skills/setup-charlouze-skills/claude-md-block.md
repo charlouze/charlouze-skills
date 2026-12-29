@@ -15,11 +15,11 @@ Code review: whenever you run `code-review`, whoever asked for it, give its Stan
 
 Change spec: whenever you run `/to-spec`, also follow `docs/agents/change-spec.md`.
 
-Git history: a branch without a pull request, or whose pull request is a draft, is yours to rewrite, except a run's integration branch while implementers work on it. Once the pull request is ready for review, rewrite nothing (no `rebase`, `commit --amend` or `push --force`) until the whole stack is approved, and correct with `fixup!` or `amend!` commits, propagated by merge. Follow `docs/agents/git-history.md`.
+Git history: before you commit, rebase or push, follow `docs/agents/git-history.md`. A pull request ready for review is neither rewritten nor added to until you make it a draft again; an approved one is merged as it stands.
 
-Delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references or a ticket labelled `lot`, also follow `docs/agents/delivery.md`.
+Delivery: whenever you run `/implement-spec`, or `/implement` with two or more ticket references, a ticket labelled `lot`, or a single ticket whose comments link the branch of its stopped or taken-out work, also follow `docs/agents/delivery.md`.
 
-Agent check: whenever `/implement` works outside a run of several tickets (one ticket, a lot with one open sub-ticket, a description), also follow `docs/agents/agent-check.md`.
+Agent check: whenever `/implement` works outside a run (a single ticket that `Delivery` does not name, a lot with one open sub-ticket, a description), also follow `docs/agents/agent-check.md`.
 
 Slicing: whenever you run `/to-tickets` on a change spec, also follow `docs/agents/slicing.md`.
 

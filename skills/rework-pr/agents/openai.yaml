@@ -1,0 +1,5 @@
+interface:
+  display_name: "Rework PR"
+  short_description: "Answer a review pass on a pull request"
+policy:
+  allow_implicit_invocation: false

@@ -77,12 +77,8 @@ La branche où un enchaînement pose un à un les commits de ses tickets, et que
 _Avoid_ : branche du lot, pile ; à ne pas confondre avec le tronc, où sa PR est fusionnée
 
 **Approbation** (*Approval*) :
-Le verdict que porte une couche seule, d'après la dernière revue de chacun de ses relecteurs : approuvée, changements demandés, ou aucun. Les drafts sous elle n'y changent rien.
+Le verdict que porte une PR, d'après la dernière revue de chacun de ses relecteurs : approuvée, changements demandés, ou aucun.
 _Avoid_ : validation, accord
-
-**Finalisation** (*Finalization*) :
-La passe qui, une fois toute la pile approuvée, fond chaque correction dans le commit qu'elle vise, sans changer le diff d'aucune couche.
-_Avoid_ : nettoyage, squash
 
 **Enchaînement** (*Run*) :
 La passe où l'agent livre seul un ou plusieurs tickets dans une seule PR : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, un par un ou par leur lot, ou un seul qu'il relance, par `/implement`.
@@ -129,11 +125,11 @@ Ce que l'humain vérifie à la main sur une PR, parce que l'agent n'a pas pu le 
 _Avoid_ : test manuel, recette
 
 **Reprise** (*Rework*) :
-La passe où l'agent traite les commentaires de revue d'une pile, couche par couche.
+La passe où l'agent traite les éléments en attente d'une PR et son conflit avec le tronc, puis la rend prête à relire, ses corrections fondues dans les commits qu'elles visent.
 _Avoid_ : correction (c'est un `fixup!`), retours
 
 **Élément en attente** (*Pending element*) :
-Ce que la reprise doit traiter : un fil de revue non résolu, un corps de revue ou un commentaire de PR, posé par un autre que l'agent sur une couche ni approuvée, ni draft, ni au-dessus d'une draft, et auquel l'agent n'a pas encore répondu. Seul l'humain résout un fil.
+Ce que la reprise doit traiter : un fil de revue non résolu, un corps de revue ou un commentaire de PR, posé par un autre que l'agent sur une PR qui n'est pas approuvée, et auquel l'agent n'a pas encore répondu. Seul l'humain résout un fil.
 _Avoid_ : fil en attente (un fil n'en est qu'un genre), commentaire non traité, retour ouvert
 
 **Verdict** (*Verdict*) :
