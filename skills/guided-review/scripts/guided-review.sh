@@ -32,23 +32,31 @@
 #   body     sinon : dans le corps de la PR
 # Les points libres vivent toujours dans le corps.
 #
+# Un point d'attention nomme ses tickets juste après son rang :
+# `🤖 <n>/<m> #<ticket> <texte>`, avec autant de `#<ticket>`, séparés par une
+# espace, que de tickets concernés, ou aucun. Un ticket cité plus loin dans le
+# texte, ou après une marque sans rang, n'est pas rattaché au point.
+#
 # `notes` donne tous les points d'attention de la couche, puis les fils de
 # l'humain auxquels une reprise a répondu. Des fils, il prend les fils à juger,
 # les fils non résolus dont le dernier message porte la marque, chacun {kind, id,
-# url, path, start, line, [rank,] messages: [{author, body}, …]}, `start` et
-# `line` la première et la dernière ligne de sa plage, celle d'origine quand le
-# fil est périmé, de l'un de ces genres :
+# url, path, start, line, [rank,] [tickets,] messages: [{author, body}, …]},
+# `start` et `line` la première et la dernière ligne de sa plage, celle d'origine
+# quand le fil est périmé, de l'un de ces genres :
 #   note     un point d'attention : son premier message porte aussi la marque ;
-#            `rank` est le n de son `🤖 n/m`, absent quand il manque
+#            `rank` est le n de son `🤖 n/m`, absent quand il manque ; `tickets`,
+#            les numéros des tickets que sa forme nomme, absent quand il n'y en a pas
 #   answer   un fil ouvert par l'humain auquel une reprise a répondu
 # Les `note` des fils ne comptent que quand `source` est `threads`. Du corps, il
-# prend chaque ligne de liste qui s'ouvre sur la marque, `- [ ] 🤖 <n>/<m> <texte>`,
-# avec ou sans case, rang ou retrait, quelle que soit sa puce (`-`, `*`, `+`, `1.`,
-# `1)`), sauf quand sa case est cochée : le point est alors déjà accepté.
-#   free     un point libre, {kind, [rank,] text, [check]}
-#   note     un point ancré, quand le texte s'ouvre sur son permalien,
+# prend chaque ligne de liste qui s'ouvre sur la marque,
+# `- [ ] 🤖 <n>/<m> #<ticket> <texte>`, avec ou sans case, rang, ticket ou
+# retrait, quelle que soit sa puce (`-`, `*`, `+`, `1.`, `1)`), sauf quand sa case
+# est cochée : le point est alors déjà accepté.
+#   free     un point libre, {kind, [rank,] [tickets,] text, [check]}
+#   note     un point ancré, quand ce qui suit les tickets s'ouvre sur son permalien,
 #            `[<chemin>:<début>-<fin>](<permalien>) <texte>` (ou `<chemin>:<ligne>`) :
-#            {kind, url, path, start, line, [rank,] text, [check]}, sans `id`
+#            {kind, url, path, start, line, [rank,] [tickets,] text, [check]}, sans `id`
+# `text` ne reprend ni le rang ni les tickets, que `check` garde.
 # `check` est le texte exact de la ligne après `- [ ] `, à donner tel quel dans les
 # `checks` de `submit` ; absent quand la ligne ne s'ouvre pas sur `- [ ] `.
 # `source` n'écarte aucun point du corps : un point ancré du corps peut donc redire
@@ -138,16 +146,24 @@ read_stack() { # PR
   esac
 }
 
+# La forme d'un point d'attention, en jq : d'un texte qui s'ouvre sur la marque,
+# {[rank,] [tickets,] text}, `text` la suite de sa première ligne.
+jq_point='
+  def point:
+    capture("^" + $mark + "[ \\t]*((?<rank>[0-9]+)/[0-9]+\\b[ \\t]*(?<tickets>(#[0-9]+(?!\\S)[ \\t]*)*))?(?<text>.*)")
+    | (if .rank then {rank: (.rank | tonumber)} else {} end)
+      + ([.tickets // "" | scan("[0-9]+") | tonumber] | if length > 0 then {tickets: .} else {} end)
+      + {text};'
+
 # Les fils à juger d'une PR, en JSON.
 to_judge() { # numéro source
-  threads "$1" | j -sc --arg mark "$mark" --arg source "$2" "$jq_by_agent"'
-    def rank: .body | capture("^" + $mark + " (?<n>[0-9]+)/[0-9]+") | .n | tonumber;
+  threads "$1" | j -sc --arg mark "$mark" --arg source "$2" "$jq_by_agent$jq_point"'
     [.[] | select((.isResolved | not) and (.comments.nodes | last | by_agent)) | .comments.nodes as $messages
       | {kind: (if $messages[0] | by_agent then "note" else "answer" end),
          id, url: $messages[0].url, path,
          start: (if .line then .startLine // .line else .originalStartLine // .originalLine end),
          line: (.line // .originalLine)}
-      + ([$messages[0] | select(by_agent) | rank] | if length > 0 then {rank: .[0]} else {} end)
+      + (if $messages[0] | by_agent then $messages[0].body | point | del(.text) else {} end)
       + {messages: [$messages[] | {author: (.author.login // "ghost"), body}]}]
     | map(select(.kind == "answer" or $source == "threads"))'
 }
@@ -163,16 +179,16 @@ pr_author() { # numéro
 # Les points d'attention du corps d'une PR, en JSON, dans l'ordre du corps, sans
 # ceux dont la case est cochée. `check` ne va qu'à une case que `submit` sait cocher.
 body_points() { # numéro
-  gh pr view "$1" --json body | j -c --arg mark "$mark" '
+  gh pr view "$1" --json body | j -c --arg mark "$mark" "$jq_point"'
     [.body // "" | split("\n")[] | rtrimstr("\r") | . as $line
-     | capture("^\\s*([-*+]|[0-9]+[.)])\\s+(\\[(?<box>[ xX])\\]\\s+)?" + $mark + "\\s*((?<rank>[0-9]+)/[0-9]+\\b\\s*)?(?<text>.*)$")
+     | capture("^\\s*([-*+]|[0-9]+[.)])\\s+(\\[(?<box>[ xX])\\]\\s+)?(?<marked>" + $mark + ".*)$")
      | select(.box | IN("x", "X") | not)
-     | (if .rank then {rank: (.rank | tonumber)} else {} end) as $rank
+     | .marked | point
      | ([.text | capture("^\\[(?<path>[^\\]]+):(?<start>[0-9]+)(-(?<line>[0-9]+))?\\]\\((?<url>[^)]+)\\) *(?<text>.*)$")] | first) as $anchor
      | if $anchor then
          {kind: "note", url: $anchor.url, path: $anchor.path, start: ($anchor.start | tonumber),
-          line: ($anchor.line // $anchor.start | tonumber)} + $rank + {text: $anchor.text}
-       else {kind: "free"} + $rank + {text} end
+          line: ($anchor.line // $anchor.start | tonumber)} + . + {text: $anchor.text}
+       else {kind: "free"} + . end
      | if $line | startswith("- [ ] ") then .check = ($line | ltrimstr("- [ ] ")) else . end]'
 }
 

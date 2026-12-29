@@ -247,6 +247,47 @@ note_ids() { out -r '.layers[] | [.number, (.notes // [] | map(.id) | join(" "))
   assert_eq '["No box","Indented box"]' "$(out '[.layers[0].notes[].text]')" "points left"
 }
 
+@test "a thread's point gives the tickets its form names after its rank, never one its text cites" {
+  pr 1 layer-a main
+  thread 1 T1 false "charlouze-dev-agent:🤖 1/6 #12 Fragile parsing"
+  thread 1 T2 false $'charlouze-dev-agent:🤖 2/6 #12 #14 Shared table\n\n#15 reads it too.'
+  thread 1 T3 false "charlouze-dev-agent:🤖 3/6 Odd name, as #12 has it"
+  thread 1 T4 false "charlouze-dev-agent:🤖 4/6 #12 Do not merge without #14 #15"
+  # Une ligne suivante n'est plus la forme du point, même quand elle s'ouvre sur un ticket.
+  thread 1 T6 false $'charlouze-dev-agent:🤖 5/6 #12\r\n\r\n#15 reads it too.'
+  thread 1 T7 false $'charlouze-dev-agent:🤖 6/6\n#15 reads it too.'
+  # Une réponse n'est pas un point : elle n'a pas de tickets.
+  thread 1 T5 false "alice:Rename this" "charlouze-dev-agent:🤖 1/1 #12 Renamed."
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '[["T1",1,[12]],["T2",2,[12,14]],["T3",3,null],["T4",4,[12]],["T6",5,[12]],["T7",6,null],["T5",null,null]]' \
+    "$(out '[.layers[0].notes[] | [.id, .rank, .tickets]]')" "tickets"
+  assert_eq '"🤖 1/6 #12 Fragile parsing"' "$(out '.layers[0].notes[0].messages[0].body')" "message"
+}
+
+@test "a point of the body gives its tickets, free or anchored, and keeps the exact text of its box" {
+  pr 1 layer-a main
+  set_pr 1 '.body = "- [ ] 🤖 1/6 #12 Do not merge without #15\r\n- [ ] 🤖 2/6 #12 #14 [a.txt:4-6](https://github.com/o/r/blob/abc/a.txt#L4-L6) Shared table, see #15\r\n- [ ] 🤖 3/6 #14 [b.txt:8](https://github.com/o/r/blob/abc/b.txt#L8) One line\r\n- [ ] 🤖 4/6 [a.txt:7](https://github.com/o/r/blob/abc/a.txt#L7) No ticket, unlike #12\r\n- [ ] 🤖 5/6 No ticket either, #12\r\n- [ ] 🤖 6/6 #12 #14 Two tickets\r\n- 🤖 #12 No rank"'
+
+  guided notes 1
+  assert_eq 0 "$status" "status"
+  assert_eq '{"kind":"free","rank":1,"tickets":[12],"text":"Do not merge without #15","check":"🤖 1/6 #12 Do not merge without #15"}' \
+    "$(out '.layers[0].notes[0]')" "a free point"
+  assert_eq '{"kind":"note","url":"https://github.com/o/r/blob/abc/a.txt#L4-L6","path":"a.txt","start":4,"line":6,"rank":2,"tickets":[12,14],"text":"Shared table, see #15","check":"🤖 2/6 #12 #14 [a.txt:4-6](https://github.com/o/r/blob/abc/a.txt#L4-L6) Shared table, see #15"}' \
+    "$(out '.layers[0].notes[1]')" "an anchored point"
+  assert_eq '[["b.txt",8,8,[14]],["a.txt",7,7,null],[null,null,null,null],[null,null,null,[12,14]],[null,null,null,null]]' \
+    "$(out '[.layers[0].notes[2:][] | [.path, .start, .line, .tickets]]')" "the other points"
+  assert_eq '"#12 No rank"' "$(out '.layers[0].notes[6].text')" "a point without its rank"
+
+  # `check` se donne tel quel à `submit`.
+  out '{event: "COMMENT", body: "Fine.", checks: [.layers[0].notes[].check // empty]}' >"$BATS_TEST_TMPDIR/submission.json"
+  guided submit 1 "$BATS_TEST_TMPDIR/submission.json"
+  assert_eq 0 "$status" "status of submit"
+  guided notes 1
+  assert_eq '["#12 No rank"]' "$(out '[.layers[0].notes[].text]')" "points left"
+}
+
 @test "the threads and the points of the body come in one ranking, then the answers" {
   pr 1 layer-a main
   thread 1 T1 false "alice:Rename this" "charlouze-dev-agent:🤖 Renamed."
