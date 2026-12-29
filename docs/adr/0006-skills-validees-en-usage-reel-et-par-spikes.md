@@ -5,7 +5,7 @@ Le plugin n'a plus de banc d'évaluation, ni aucun test qui fait tourner un mod�
 ## Consequences
 
 - `evals/`, l'outil `regenerate.py` et la section « Banc d'évaluation » du README disparaissent. La CI ne lance aucun test qui fait tourner un modèle.
-- Le code déterministe d'une skill, comme un script, se teste par des tests ordinaires, sans modèle : ils ne coûtent rien et ne sont pas instables. Le script de finalisation de #35 en garde.
+- Le code déterministe d'une skill, comme un script, se teste par des tests ordinaires, sans modèle : ils ne coûtent rien et ne sont pas instables. Les scripts des skills en gardent.
 - Un ticket ne demande plus de cas d'évaluation ni de coût de passe noté dans le README. Un critère qui ne se voit qu'à l'usage peut demander un spike, dont le ticket dit le point à vérifier.
 - Une régression d'une skill se découvre à l'usage, plus tard qu'un banc ne l'aurait vue : le banc a ainsi relevé, dans #33, un rapport de la mise en place qui ne redisait plus les consignes contraires.
 - Les specs de changement #34 et #35, écrites avec des cas d'évaluation, ont été reprises selon cette ADR.

@@ -20,7 +20,7 @@ Tout bloc de code nomme son langage, `text` à défaut : l'agent recopie le bloc
 
 Les textes du plugin écrivent chaque commande d'une skill ou d'un plugin sous sa forme Claude Code, que la ligne `Commands` du bloc du plugin fait traduire : l'agent qui tourne sous un autre harnais en connaît la forme, et une commande mal traduite se voit tout de suite. Seules les commandes d'installation du README donnent aussi la forme Codex : l'agent ne pourrait pas deviner le nom des marketplaces sous Codex.
 
-Dans le bloc du plugin, la ligne `Domain docs in change specs` ne s'appelle pas `Domain docs` : c'est déjà le titre d'une section du bloc de Matt. La ligne `Git history`, elle, résume la politique au lieu de seulement renvoyer à son fichier, pour que même une session qui n'a pas lu ce fichier ne réécrive pas une branche poussée.
+Dans le bloc du plugin, la ligne `Domain docs in change specs` ne s'appelle pas `Domain docs` : c'est déjà le titre d'une section du bloc de Matt. La ligne `Git history`, elle, résume la politique au lieu de seulement renvoyer à son fichier, pour que même une session qui n'a pas lu ce fichier ne réécrive pas une PR prête à relire.
 
 ## Validation
 

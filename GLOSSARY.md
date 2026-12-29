@@ -29,11 +29,11 @@ La description d'un changement à venir, telle que la produit `/to-spec`, parent
 _Avoid_ : spec (seul), PRD ; à ne pas confondre avec un lot, l'autre ticket parent
 
 **Ticket** (*Ticket*) :
-Une issue qu'un agent peut prendre et qu'une couche ferme : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit et les ADR qu'elle écrit, ou une issue isolée, comme une dérive.
+Une issue qu'un agent peut prendre et que ferme la PR qui la livre : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit et les ADR qu'elle écrit, ou une issue isolée, comme une dérive.
 _Avoid_ : story, US
 
 **Lot** (*Lot*) :
-Un ticket parent qui regroupe des tickets hors de toute spec de changement, sur un seul thème que l'humain testera, et que `/implement` livre en une pile, une couche par sous-ticket.
+Un ticket parent qui regroupe des tickets hors de toute spec de changement, sur un seul thème que l'humain testera, et que `/implement` livre dans une seule PR.
 _Avoid_ : groupe, paquet
 
 **Écart** (*Delta*) :
@@ -54,7 +54,7 @@ Ce qu'aucune spec fonctionnelle ne décrit : un comportement du code, ou une int
 _Avoid_ : écart, trou
 
 **Grille** (*Grid*) :
-Une skill d'évaluation qu'un projet déclare à un ou plusieurs points d'accroche, sur une zone de code. Chacune des remarques qu'elle rend est corrigée, justifiée ou soumise à l'humain ; en revue de pile, elle écarte et compte celles qui ne méritent pas un commit. Sa note, si elle en donne une, ne fait qu'informer.
+Une skill d'évaluation qu'un projet déclare à un ou plusieurs points d'accroche, sur une zone de code. Chacune des remarques qu'elle rend est corrigée, justifiée ou soumise à l'humain ; en revue d'enchaînement, elle écarte et compte celles qui ne méritent pas une correction. Sa note, si elle en donne une, ne fait qu'informer.
 _Avoid_ : standard, checklist
 
 **Point d'accroche** (*Hook point*) :
@@ -69,8 +69,12 @@ _Avoid_ : chaîne, série
 Une PR d'une pile.
 
 **Tronc** (*Trunk*) :
-La branche où se pose la couche du bas d'une pile, et où la pile est fusionnée.
-_Avoid_ : base (la branche sous une couche, quelle qu'elle soit), main
+La branche que vise une PR, et où elle est fusionnée.
+_Avoid_ : base, main
+
+**Branche d'intégration** (*Integration branch*) :
+La branche où un enchaînement pose un à un les commits de ses tickets, et que porte sa PR.
+_Avoid_ : branche du lot, pile ; à ne pas confondre avec le tronc, où sa PR est fusionnée
 
 **Approbation** (*Approval*) :
 Le verdict que porte une couche seule, d'après la dernière revue de chacun de ses relecteurs : approuvée, changements demandés, ou aucun. Les drafts sous elle n'y changent rien.
@@ -81,24 +85,28 @@ La passe qui, une fois toute la pile approuvée, fond chaque correction dans le 
 _Avoid_ : nettoyage, squash
 
 **Enchaînement** (*Run*) :
-La passe où l'agent livre seul un ou plusieurs tickets en une pile, une couche par ticket : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, un par un ou par leur lot, par `/implement`.
+La passe où l'agent livre seul un ou plusieurs tickets dans une seule PR : ceux d'une spec de changement, par `/implement-spec`, ou au moins deux que l'humain nomme, un par un ou par leur lot, ou un seul qu'il relance, par `/implement`.
 _Avoid_ : série, boucle ; à ne pas confondre avec un lot, que l'enchaînement livre
 
-**Revue de couche** (*Layer review*) :
-La revue d'une couche d'un enchaînement avant qu'elle soit prête à relire, par les axes Standards et Spec, sans grille.
-_Avoid_ : revue rapide
+**Revue de ticket** (*Ticket review*) :
+La revue des commits d'un ticket d'un enchaînement avant qu'ils soient poussés sur la branche d'intégration, par les axes Standards et Spec, sans grille.
+_Avoid_ : revue de couche, revue rapide
 
-**Revue de pile** (*Stack review*) :
-La passe où les grilles jugent une fois, en fin d'enchaînement, le diff des couches prêtes à relire qu'il a livrées.
-_Avoid_ : revue poussée, revue finale ; à ne pas confondre avec la revue guidée, celle de l'humain
+**Revue d'enchaînement** (*Run review*) :
+La passe où les grilles jugent une fois, en fin d'enchaînement, le diff de tous les tickets qu'il a livrés.
+_Avoid_ : revue de pile, revue poussée, revue finale ; à ne pas confondre avec la revue guidée, celle de l'humain
 
 **Relevé de conception** (*Design survey*) :
-La passe où un sous-agent cherche, une fois les corrections de pile poussées, les choix de conception des couches prêtes à relire qu'aucun point d'attention ne déclare. Il recense, sans juger.
+La passe où un sous-agent cherche, une fois poussées les corrections de la revue d'enchaînement, les choix de conception des tickets livrés qu'aucun point d'attention ne déclare. Il recense, sans juger.
 _Avoid_ : revue de conception, inventaire ; à ne pas confondre avec la conception, le point d'accroche des grilles
 
-**Correcteur de pile** (*Stack fixer*) :
-Le sous-agent qui corrige, dans les couches fautives, ce que la revue de pile a rendu.
-_Avoid_ : implémenteur (celui d'un ticket), finalisation
+**Correcteur d'enchaînement** (*Run fixer*) :
+Le sous-agent qui corrige ce que la revue d'enchaînement a rendu, et fond dans les commits qu'elles visent ses corrections et celles que les implémenteurs ont poussées.
+_Avoid_ : correcteur de pile, implémenteur (celui d'un ticket)
+
+**Fondre** (*Fold*) :
+Réunir une correction et le commit qu'elle vise en un seul commit, sans changer le contenu final d'aucun fichier.
+_Avoid_ : finaliser, squasher (réduire une PR à un seul commit)
 
 **Bloqueur** (*Blocker*) :
 Un ticket qui doit être poussé avant qu'un autre démarre : natif quand il est déclaré sur l'issue, déduit quand l'enchaînement de `/implement` le tire des tickets et du code.
@@ -117,14 +125,14 @@ La passe où l'agent lance le produit avec son changement, sans toucher à l'ins
 _Avoid_ : vérification (seul), essai, test, recette ; à ne pas confondre avec la phase de vérification, où l'humain vérifie
 
 **Vérification manuelle** (*Manual check*) :
-Ce que l'humain vérifie à la main sur une couche, parce que l'agent n'a pas pu le vérifier lui-même, avec la raison.
+Ce que l'humain vérifie à la main sur une PR, parce que l'agent n'a pas pu le vérifier lui-même, avec la raison.
 _Avoid_ : test manuel, recette
 
 **Reprise** (*Rework*) :
 La passe où l'agent traite les commentaires de revue d'une pile, couche par couche.
 _Avoid_ : correction (c'est un `fixup!`), retours
 
-**Élément en attente** (*Pending item*) :
+**Élément en attente** (*Pending element*) :
 Ce que la reprise doit traiter : un fil de revue non résolu, un corps de revue ou un commentaire de PR, posé par un autre que l'agent sur une couche ni approuvée, ni draft, ni au-dessus d'une draft, et auquel l'agent n'a pas encore répondu. Seul l'humain résout un fil.
 _Avoid_ : fil en attente (un fil n'en est qu'un genre), commentaire non traité, retour ouvert
 
@@ -197,7 +205,7 @@ La passe qui prépare un dépôt pour le plugin : ses consignes, ses déclaratio
 _Avoid_ : onboarding, installation
 
 **Consigne** (*Instruction*) :
-Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne du bloc du plugin, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git ou la livraison en pile. Le bloc qu'a écrit une ancienne version de la mise en place porte aussi des sections, que sa relance retire. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
+Un texte du plugin que la mise en place écrit dans un projet pour compléter une skill : une ligne du bloc du plugin, une section taguée d'un fichier de Matt, ou un fichier de `docs/agents/` comme la politique d'historique git ou la livraison d'un enchaînement. Le bloc qu'a écrit une ancienne version de la mise en place porte aussi des sections, que sa relance retire. Une consigne suit le plugin tant qu'aucun humain ne l'a retouchée.
 _Avoid_ : bloc (seul, réservé à l'écart ; le bloc du plugin est sa partie du fichier de consignes, qui porte des consignes et une déclaration), bloc `CLAUDE.md`, section (seul)
 
 **Fichier de consignes** (*Instructions file*) :

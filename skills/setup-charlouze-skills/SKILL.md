@@ -38,7 +38,6 @@ Done when every prerequisite holds. **The instructions file**, for the next step
 Signals inform the report; they stop nothing and change no file.
 
 - **`gh`.** Run `gh auth status`. When it fails, or no shell is available to run it, the report asks for `gh auth login`: the plugin's skills write to GitHub through `gh`.
-- **`gh stack`.** Run `gh extension list`. When no line names `github/gh-stack`, or no shell is available to run it, the report asks for the extension: `docs/agents/layer.md` links the stack through it. The rest of the plugin works without it.
 - **Competing flow plugins.** Find each enabled plugin of a competing flow, by the "Competing flow plugins" section of [competing-flows.md](competing-flows.md).
 - **Missing grids.** Read the grids declaration that `grid-review` reads: `docs/agents/grids.md`, or [the default declaration](../grid-review/default-grids.md) when that file is missing. A declared grid is missing when none of your available skills bears its skill's short name, bare or after a `<plugin>:` prefix: `clean-code` is found as `clean-code` or as `code-craftsmanship:clean-code`. Note each missing grid's skill, and whether the default declaration names that skill too.
 
@@ -105,7 +104,6 @@ End on this report. Write each heading, and under it one line per item; write "n
 - **Kept**: each value and each edited instruction left as the human set it, and the value this setup would have written. An edited or removed instruction cites the commit of its edit, the last of its `projectCommits`: short hash and title, or "not committed yet" when it has none.
 - **Left to you**:
   - `gh auth login`, when step 2 found `gh` disconnected or could not check it.
-  - `gh extension install github/gh-stack`, when step 2 found the extension missing or could not check it: until then, `/implement-spec`, and `/implement` given several tickets, cannot link their stack.
   - When your instructions have you act on GitHub under the human's identity, offer the agent one of its own, as an option:
     - what to create: a GitHub App for the agent, and a wrapper that runs a `git` or `gh` command with the App's token and as its author, which the human's instructions make the agent use for every such command;
     - what it brings: the human can approve the pull requests the agent opens, whereas GitHub lets no one approve their own; the anchored points of attention land on their ranges; the history tells the agent's commits from the human's;
@@ -117,4 +115,4 @@ End on this report. Write each heading, and under it one line per item; write "n
   - Each contrary instruction still in `CLAUDE.md` or `AGENTS.md`, kept by the human or awaiting its yes: quote it, with its proposal written out again (the removal, or the reworded text), never a pointer to where step 5 showed it.
   - The move of the blocks to `AGENTS.md`, when step 3 found one to make and it had no yes: its diff written out again, and its reason, as [place-blocks.md](place-blocks.md) says.
   - Review, then commit the changed files. This setup never commits.
-- **Next**: work as usual with Matt's flow; once you have reviewed a stack delivered by `/implement-spec`, or by `/implement` given several tickets, run `/rework-stack` to have your review comments answered. On a project that already has code, run `/adopt-context` to give its existing contexts their functional spec. A new context, its functional spec and its `context:<name>` label are created by the change that needs them, never by this setup. Rerun this setup after the plugin changes or after a rerun of `/setup-matt-pocock-skills`.
+- **Next**: work as usual with Matt's flow; once you have reviewed the pull request delivered by `/implement-spec`, or by `/implement` given several tickets, run `/rework-stack` to have your review comments answered. On a project that already has code, run `/adopt-context` to give its existing contexts their functional spec. A new context, its functional spec and its `context:<name>` label are created by the change that needs them, never by this setup. Rerun this setup after the plugin changes or after a rerun of `/setup-matt-pocock-skills`.
