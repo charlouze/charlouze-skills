@@ -4,7 +4,7 @@
 # le seul à y poster ce qu'une reprise lit ensuite comme un message de l'agent
 # (réponses et renvois) : la règle de ce qui est en attente ne vit qu'ici. La
 # marque de l'agent et la lecture des fils de revue, il les tient de
-# `scripts/threads.sh`, à la racine du plugin, qu'il partage avec
+# `scripts/pull-request.sh`, à la racine du plugin, qu'il partage avec
 # `guided-review.sh`, le script de la revue guidée. La pile elle-même, sa forme
 # et les couches sautées, il la lit par `scripts/stack.sh`.
 #
@@ -92,8 +92,8 @@ pr_view() { # numéro champs
 # PR, avec la revue guidée.
 shared="$(dirname "${BASH_SOURCE[0]}")/../../../scripts"
 stack_script="$shared/stack.sh"
-# shellcheck source=../../../scripts/threads.sh
-source "$shared/threads.sh"
+# shellcheck source=../../../scripts/pull-request.sh
+source "$shared/pull-request.sh"
 
 # Les relecteurs passés d'une PR, hors son auteur, en JSON.
 reviewers() { # numéro
@@ -108,8 +108,8 @@ reviewers() { # numéro
 pending_elements() { # numéro
   {
     threads "$1" | j -c '{thread: .}'
-    pr_connection "$1" LayerReviews reviews 'id author { login } body state url submittedAt' | j -c '{review: .}'
-    pr_connection "$1" LayerComments comments 'id author { login } body url createdAt' | j -c '{comment: .}'
+    pr_connection "$1" PrReviews reviews 'id author { login } body state url submittedAt' | j -c '{review: .}'
+    pr_connection "$1" PrComments comments 'id author { login } body url createdAt' | j -c '{comment: .}'
   } | j -sc --arg mark "$mark" "$jq_by_agent"'
     def messages: [.[] | {author: (.author.login // "ghost"), body}];
     [.[].thread // empty] as $threads

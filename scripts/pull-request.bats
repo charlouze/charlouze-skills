@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
-# Tests de la bibliothèque des échanges d'une PR, chargée par `source` après la
-# définition de `j`, comme le font ses deux scripts. Chaque test prépare dans son
+# Tests de la bibliothèque qui lit une PR et ses échanges, chargée par `source` après la
+# définition de `j`, comme le font les scripts qui la chargent. Chaque test prépare dans son
 # dossier temporaire un monde JSON que sert un `gh` simulé, placé en tête du
 # PATH : ni GitHub, ni réseau, ni modèle.
 #
-#   bats scripts/threads.bats
+#   bats scripts/pull-request.bats
 
 bats_require_minimum_version 1.5.0
 
@@ -12,7 +12,7 @@ source "$BATS_TEST_DIRNAME/fake-gh/helpers.bash"
 
 setup() {
   fake_gh_setup
-  source "$BATS_TEST_DIRNAME/threads.sh"
+  source "$BATS_TEST_DIRNAME/pull-request.sh"
   world '.prs += [{number: 1, id: "PR_1", threads: [], reviews: [], comments: []}]'
 }
 
@@ -40,7 +40,7 @@ thread() { # identifiant auteur corps…
   export FAKE_GH_PAGE_SIZE=2
   world '(.prs[0].comments) = [range(5) | {id: ("IC_" + tostring), body: ("c" + tostring)}]'
 
-  run pr_connection 1 LayerComments comments 'id body'
+  run pr_connection 1 PrComments comments 'id body'
   assert_eq 0 "$status" "status"
   assert_eq 'IC_0 IC_1 IC_2 IC_3 IC_4' "$(j -r .id <<<"$output" | tr '\n' ' ' | sed 's/ $//')" "nodes"
 }
@@ -67,4 +67,17 @@ thread() { # identifiant auteur corps…
   assert_eq 0 "$status" "status"
   assert_eq '[["T1",5,["m1","m2","m3","m4","m5"]],["T2",1,["short"]],["T3",3,["x1","x2","x3"]]]' \
     "$(j -sc 'map([.id, .comments.totalCount, [.comments.nodes[].body]])' <<<"$output")" "threads"
+}
+
+@test "change reads the two commits of a message that ends on the line change_line writes, and nothing of another" {
+  local a=1111111111111111111111111111111111111111 b=abcdefabcdefabcdefabcdefabcdefabcdefabcd line
+  line=$(change_line https://github.com/o/r/pull/1 "$a" "$b")
+  assert_eq "🔀 [$a..$b](https://github.com/o/r/compare/$a..$b)" "$line" "the line"
+
+  jq -n --arg line "$line" --arg other "${line/compare\/1/compare/2}" \
+    '[$line, "Renamed.\n\n" + $line, "Renamed.\r\n\r\n" + $line + "\r\n",
+      $line + "\n\nAnd more.", "See " + $line, $other, "Renamed.", null] | map({body: .})' >"$BATS_TEST_TMPDIR/messages.json"
+  run j -c "$jq_change"' map([change] | map([.before[:1], .after[:1]]))' "$BATS_TEST_TMPDIR/messages.json"
+  assert_eq 0 "$status" "status"
+  assert_eq '[[["1","a"]],[["1","a"]],[["1","a"]],[],[],[],[],[]]' "$output" "change"
 }

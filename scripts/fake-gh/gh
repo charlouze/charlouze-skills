@@ -19,7 +19,7 @@
 #   FAKE_GH_FAIL_CODE  avec ce code (défaut : 1)
 #
 # Il reconnaît chaque requête par le nom d'opération que lui donne le script
-# (`LayerThreads`, `CommentOnPr`…) : renommer l'une d'elles demande de le suivre ici.
+# (`PrThreads`, `CommentOnPr`…) : renommer l'une d'elles demande de le suivre ici.
 #
 # Comme GitHub, il ne lit un mot-clé de fermeture qu'à l'écriture du corps :
 # `pr edit` recalcule les `closingIssuesReferences` d'une PR d'après les tickets
@@ -188,23 +188,23 @@ api_repo() { # chemin [--paginate] [-H en-tête] [--jq filtre]
 # Les éléments que paginent les requêtes, sous leur forme GraphQL.
 items() { # opération
   case $1 in
-    LayerThreads)
+    PrThreads)
       j -c --argjson n "${vars[number]}" --argjson size "$size" '.prs[] | select(.number == $n) | [.threads[] | {
         id, isResolved, path, startLine, line, originalStartLine, originalLine,
         comments: {totalCount: (.comments | length), nodes: .comments[:$size]}
       }]' "$world"
       ;;
-    LayerReviews) j -c --argjson n "${vars[number]}" '.prs[] | select(.number == $n) | .reviews' "$world" ;;
-    LayerComments) j -c --argjson n "${vars[number]}" '.prs[] | select(.number == $n) | .comments' "$world" ;;
+    PrReviews) j -c --argjson n "${vars[number]}" '.prs[] | select(.number == $n) | .reviews' "$world" ;;
+    PrComments) j -c --argjson n "${vars[number]}" '.prs[] | select(.number == $n) | .comments' "$world" ;;
     ThreadComments) j -c --arg id "${vars[id]}" '.prs[].threads[] | select(.id == $id) | .comments' "$world" ;;
   esac
 }
 
 wrap() { # opération, page sur l'entrée
   case $1 in
-    LayerThreads) j -c '{data: {repository: {pullRequest: {reviewThreads: .}}}}' ;;
-    LayerReviews) j -c '{data: {repository: {pullRequest: {reviews: .}}}}' ;;
-    LayerComments) j -c '{data: {repository: {pullRequest: {comments: .}}}}' ;;
+    PrThreads) j -c '{data: {repository: {pullRequest: {reviewThreads: .}}}}' ;;
+    PrReviews) j -c '{data: {repository: {pullRequest: {reviews: .}}}}' ;;
+    PrComments) j -c '{data: {repository: {pullRequest: {comments: .}}}}' ;;
     ThreadComments) j -c '{data: {node: {comments: .}}}' ;;
   esac
 }
@@ -334,7 +334,7 @@ api_graphql() {
 
 answer() { # opération
   case $1 in
-    LayerThreads | LayerReviews | LayerComments | ThreadComments) paged "$1" ;;
+    PrThreads | PrReviews | PrComments | ThreadComments) paged "$1" ;;
     Element) element ;;
     ReplyInThread | CommentOnPr | CreateReview | ReplyInReview | SubmitReview | DeleteReview | ResolveThread) post "$1" ;;
     IssueParent) issue_parent ;;

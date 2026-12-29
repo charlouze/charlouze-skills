@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Lit une pile sur GitHub : sa forme, l'approbation de chacune de ses couches et
-# celles qui sont sautées. Il est le seul à les lire, pour les skills qui
-# l'appellent, la reprise (`rework-stack`, par `rework-stack.sh pending`), la
-# revue guidée (`guided-review`, par `guided-review.sh notes`) et la
-# finalisation (`finalize-stack`) : le parcours de la pile, la règle
-# d'approbation et celle des couches sautées ne vivent qu'ici. Il ne lit aucun
-# échange (fils, revues, commentaires).
+# celles qui sont sautées, pour la revue guidée (`guided-review`, par
+# `guided-review.sh notes`) : le parcours de la pile et la règle des couches
+# sautées ne vivent qu'ici. Chaque PR et son approbation, il les tient de
+# `pull-request.sh`. Il ne lit aucun échange (fils, revues, commentaires).
 #
 #   stack.sh <PR>
 #
@@ -14,19 +12,13 @@
 # rend un document JSON :
 #   {"trunk": "<branche>", "layers": [<couche>, … du bas vers le haut]}
 # Une couche donne {number, title, head, base, draft, approval}, où `approval`
-# est, pour la couche seule, quels que soient les drafts sous elle :
-#   approved           `reviewDecision` à APPROVED ou, quand il est vide, une
-#                      approbation sans demande de changement dans `latestReviews`
-#   changes requested  `reviewDecision` à CHANGES_REQUESTED ou, quand il est
-#                      vide, une demande de changement dans `latestReviews`
-#   none               sinon : revue requise, ou personne n'a relu
+# est, pour la couche seule, quels que soient les drafts sous elle, celle que
+# donne `pull-request.sh`,
 # puis, pour une couche sautée, celle qu'une passe de revue n'a pas à revoir,
 # `skipped`, la raison pour laquelle elle l'est, absent pour une couche à revoir :
 #   draft              une couche draft
 #   above draft        toute couche au-dessus d'une couche draft
 #   approved           une couche approuvée
-# Un lecteur qui juge chaque couche par `draft` et `approval`, comme la
-# finalisation, l'ignore.
 #
 # Code : 0 fait, 1 échec de `gh`, 2 usage, 3 pile qui fourche (deux PR ouvertes
 # sur une même base, nommées sur la sortie d'erreur). En échec, rien n'est écrit
@@ -61,6 +53,9 @@ usage() {
 j() { jq "$@" | tr -d '\r'; }
 
 j -n 1 >/dev/null 2>&1 || leave 1 "stack.sh: jq not found"
+
+# shellcheck source=pull-request.sh
+source "$(dirname "${BASH_SOURCE[0]}")/pull-request.sh"
 
 pr_view() { # numéro champs
   gh pr view "$1" --json "$2"
@@ -104,17 +99,7 @@ walk_up() { # PR-du-bas
 }
 
 layer() { # numéro
-  pr_view "$1" number,title,headRefName,baseRefName,isDraft,reviewDecision,latestReviews | j -c '
-    def approval:
-      if .reviewDecision == "APPROVED" then "approved"
-      elif .reviewDecision == "CHANGES_REQUESTED" then "changes requested"
-      elif (.reviewDecision // "") != "" then "none"
-      else [.latestReviews[].state] as $states
-        | if $states | index("CHANGES_REQUESTED") then "changes requested"
-          elif $states | index("APPROVED") then "approved"
-          else "none" end
-      end;
-    {number, title, head: .headRefName, base: .baseRefName, draft: .isDraft, approval: approval}'
+  pull_request "$1" | j -c '{number, title, head, base: .trunk, draft, approval}'
 }
 
 stack() { # PR

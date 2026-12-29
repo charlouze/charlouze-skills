@@ -16,7 +16,7 @@
 # Un point d'attention est reconnu à la marque de l'agent, `🤖` au début d'un
 # message, sous quelque identité qu'il soit posté, comme `rework-stack.sh`
 # reconnaît un message de l'agent : la marque et la lecture des fils, ces deux
-# scripts les tiennent de `scripts/threads.sh`, à la racine du plugin. Ce que
+# scripts les tiennent de `scripts/pull-request.sh`, à la racine du plugin. Ce que
 # celui-ci poste, sous le nom de l'humain, ne la porte jamais.
 #
 # `notes` lit la pile depuis n'importe laquelle de ses PR, comme `stack.sh`, puis
@@ -122,8 +122,8 @@ j -n 1 >/dev/null 2>&1 || leave 1 "guided-review.sh: jq not found"
 # reprise et la finalisation ; la marque et la lecture des fils, avec la reprise.
 shared="$(dirname "${BASH_SOURCE[0]}")/../../../scripts"
 stack_script="$shared/stack.sh"
-# shellcheck source=../../../scripts/threads.sh
-source "$shared/threads.sh"
+# shellcheck source=../../../scripts/pull-request.sh
+source "$shared/pull-request.sh"
 
 # Le login de l'humain, dans `human`. Toute autre identité arrête tout, code 4.
 identify() {
