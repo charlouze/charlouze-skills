@@ -79,7 +79,7 @@ Sort the reading phase's items first, so that the human's attention goes where i
 
   **A design choice** is a choice of structure that a module other than the one that carries it must know or depends on, and to which there was another credible solution: a split into modules, an interface, the direction of a dependency, the shape of stored or exchanged data, a library, a pattern others will have to follow. A detail internal to one module is none. In instructions, a file or a skill counts as a module: the file a rule lives in, who reads it and when, and a format that another reads are design choices; a text moved without changing who reads it is none.
 
-  A design choice is trivial only when it applies an **accepted ADR**, which its line names in the reason: an ADR of the trunk, or one the PR writes because its change spec gives it. An ADR text only proposed in a point is not accepted, nor is an ADR that only a ticket standing for the change spec gives. Any other design choice is presented in full, one that departs from an ADR included. When the change spec, or the ticket that stands for it, holds the choice, its `**Avis**` says so and cites the passage: the human may never have approved it.
+  A design choice is trivial only when it applies an **accepted ADR**, which its header names: an ADR of the trunk, or one the PR writes because its change spec gives it. An ADR text only proposed in a point is not accepted, nor is an ADR that only a ticket standing for the change spec gives. Any other design choice is presented in full, one that departs from an ADR included. When the change spec, or the ticket that stands for it, holds the choice, its `**Avis**` says so and cites the passage: the human may never have approved it.
 - **Never trivial**, even a design choice that applies an accepted ADR:
   - what changes the user's main path, can lose or expose data, acts under the human's name, or contradicts a functional spec or an ADR;
   - a point that says not to merge, or that comes with an ADR proposal;
@@ -90,13 +90,15 @@ Sort the reading phase's items first, so that the human's attention goes where i
 Open on the trivial items, when there are any, all in one list, one line each, in the list's order:
 
 ```markdown
-- 🔎 **E<n>** - **<title>** : [#<ticket>](<ticket link>) · `<path>:<start>-<end>` ➡️ ok : <why it is trivial>
+- 🔎 **E<n>** - **<title>** : choix de conception, ADR <nnnn> · [#<ticket>](<ticket link>) · `<path>:<start>-<end>` ➡️ ok : <why it is trivial>
 ```
+
+Only a design choice carries the mention `choix de conception`; its reason says how the choice applies the ADR, without repeating its number, which the header gives.
 
 Then present every other item in full, in the list's order, each in this format, items separated by a line `---`:
 
 ````markdown
-🔎 **E<n>** - **<title>** : réponse à ton commentaire · [#<ticket>](<ticket link>) · `<path>:<start>-<end>`
+🔎 **E<n>** - **<title>** : réponse à ton commentaire · choix de conception, ADR <nnnn> · [#<ticket>](<ticket link>) · `<path>:<start>-<end>`
 
 ```diff
 @@ -<old start>,<old count> +<new start>,<new count> @@
@@ -113,17 +115,22 @@ Then present every other item in full, in the list's order, each in this format,
 ➡️ <the proposed verdict>
 ````
 
-- **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them. After the title come a colon, then up to three parts, separated by ` · `, each only when it exists:
+- **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them. After the title come a colon, then up to four parts, separated by ` · `, each only when it exists:
   1. `réponse à ton commentaire`, for an `answer`;
-  2. the item's tickets, separated by a space, each a link, `[#<ticket>](https://github.com/<owner>/<repo>/issues/<ticket>)`;
-  3. the range, `` `<path>:<start>-<end>` ``, both line numbers even when equal, for an item that has one: an `E<n>` without a range is a free point.
+  2. `choix de conception`, for every design choice, trivial or in full, followed by `, ADR <nnnn>`, with its four-digit number, for each accepted ADR the choice applies. An ADR the choice departs from is never named here;
+  3. the item's tickets, separated by a space, each a link, `[#<ticket>](https://github.com/<owner>/<repo>/issues/<ticket>)`;
+  4. the range, `` `<path>:<start>-<end>` ``, both line numbers even when equal, for an item that has one: an `E<n>` without a range is a free point.
 
   With none of them, the header ends on the title, without a colon. Nothing else goes in it:
 
   ```markdown
   🔎 **E4** - **<title>** : [#14](<ticket link>) · `src/a.ts:10-18`
   🔎 **E5** - **<title>** : [#12](<ticket link>) [#14](<ticket link>)
+  - 🔎 **E6** - **<title>** : choix de conception, ADR 0001 · [#12](<ticket link>) · `src/b.ts:6-12` ➡️ ok : <how the choice applies the ADR>
+  🔎 **E7** - **<title>** : choix de conception · [#14](<ticket link>) · `src/a.ts:208-208`
+  🔎 **E8** - **<title>** : choix de conception, ADR 0001, ADR 0007 · [#14](<ticket link>) · `src/a.ts:12-20`
   🔎 **E9** - **<title>** : réponse à ton commentaire · [#14](<ticket link>) · `src/a.ts:30-34`
+  🔎 **E10** - **<title>** : réponse à ton commentaire · choix de conception · [#14](<ticket link>) · `src/a.ts:40-44`
   🔎 **V1** - **<title>** : [#12](<ticket link>)
   ```
 - **The tickets** of a point are its `tickets`. Those of an answer are the ones that the commit carrying its lines names on its `Refs #<ticket>` lines: find it with `git blame -s -L <start>,<end> origin/<trunk>..<commit> -- <path>`, `<commit>` being the one the item's line numbers are those of, `<after>` or `origin/<head>`. A line that blame marks `^` comes from the trunk: it gives no ticket.
@@ -142,7 +149,7 @@ You may spread the items over several messages: they form one series until the h
 
 Every item keeps its number from step 1.
 
-Done when every item of the reading phase is presented, in one line or in full.
+Done when every item of the reading phase is presented, in one line or in full, each design choice marked in its header.
 
 ### 3. Collect the verdicts
 
