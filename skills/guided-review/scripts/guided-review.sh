@@ -14,7 +14,7 @@
 # ou `gh api user` refusé.
 #
 # Un point d'attention est reconnu à la marque de l'agent, `🤖` au début d'un
-# message, sous quelque identité qu'il soit posté, comme `rework-stack.sh`
+# message, sous quelque identité qu'il soit posté, comme `rework-pr.sh`
 # reconnaît un message de l'agent : la marque et la lecture des fils, ces deux
 # scripts les tiennent de `scripts/pull-request.sh`, à la racine du plugin. Ce que
 # celui-ci poste, sous le nom de l'humain, ne la porte jamais.
@@ -118,8 +118,8 @@ j() { jq "$@" | tr -d '\r'; }
 
 j -n 1 >/dev/null 2>&1 || leave 1 "guided-review.sh: jq not found"
 
-# Les scripts partagés, à la racine du plugin : celui qui lit la pile, avec la
-# reprise et la finalisation ; la marque et la lecture des fils, avec la reprise.
+# Les scripts partagés, à la racine du plugin : celui qui lit la pile ; la
+# marque et la lecture des fils, avec la reprise.
 shared="$(dirname "${BASH_SOURCE[0]}")/../../../scripts"
 stack_script="$shared/stack.sh"
 # shellcheck source=../../../scripts/pull-request.sh

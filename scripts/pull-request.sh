@@ -2,7 +2,7 @@
 # elle-même et son approbation, la marque de l'agent, la lecture paginée de ses
 # échanges, ses fils de revue en tête, et la forme de la ligne `🔀`, qui dit
 # quels commits entourent un changement fait en réponse à un commentaire. Le
-# script de la reprise, `rework-stack.sh`, et celui de la revue guidée,
+# script de la reprise, `rework-pr.sh`, et celui de la revue guidée,
 # `guided-review.sh`, le chargent par `source` ; `stack.sh` aussi, pour la
 # lecture d'une PR. Ces règles ne vivent qu'ici. `thread_comments` y reste
 # interne : `threads` l'appelle.

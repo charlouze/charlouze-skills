@@ -23,19 +23,6 @@ pr() { # numéro tête base
   }]' --argjson n "$1" --arg head "$2" --arg base "$3"
 }
 
-# Un fil de revue sur a.txt, ligne 7 ; ses messages sont donnés « auteur:corps ».
-thread() { # numéro id résolu message…
-  local n=$1 id=$2 resolved=$3 message i=0
-  shift 3
-  world '(.prs[] | select(.number == $n) | .threads) += [{id: $id, isResolved: $resolved, path: "a.txt", line: 7, originalLine: 7, comments: []}]' \
-    --argjson n "$n" --arg id "$id" --argjson resolved "$resolved"
-  for message in "$@"; do
-    i=$((i + 1))
-    world '(.prs[].threads[] | select(.id == $id) | .comments) += [{author: {login: $who}, body: $body, url: ("https://github.com/o/r/pull/" + $n + "#discussion_" + $id + "_" + $i), createdAt: ("2026-01-01T00:00:0" + $i + "Z")}]' \
-      --arg n "$n" --arg id "$id" --arg i "$i" --arg who "${message%%:*}" --arg body "${message#*:}"
-  done
-}
-
 # Lance le script par `run` : sa sortie va dans $output, son code dans $status.
 guided() { run bash "$SCRIPT" "$@"; }
 

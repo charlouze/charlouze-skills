@@ -3,12 +3,14 @@
 # un monde JSON que sert un `gh` simulé, placé en tête du PATH, qui garde ce
 # qu'on lui poste : ni GitHub, ni réseau, ni modèle.
 #
-#   bats skills/rework-stack/scripts/rework-stack.bats
+#   bats skills/rework-pr/scripts/rework-pr.bats
+
+bats_require_minimum_version 1.5.0
 
 source "$BATS_TEST_DIRNAME/../../../scripts/fake-gh/helpers.bash"
 
 setup() {
-  SCRIPT="$BATS_TEST_DIRNAME/rework-stack.sh"
+  SCRIPT="$BATS_TEST_DIRNAME/rework-pr.sh"
   fake_gh_setup
 }
 
@@ -17,23 +19,11 @@ setup() {
 pr() { # numéro tête base
   world '.prs += [{
     number: $n, id: ("PR_" + ($n | tostring)), state: "OPEN", isDraft: false,
+    title: ("Title of " + $head), url: ("https://github.com/o/r/pull/" + ($n | tostring)),
     author: {login: "app/charlouze-dev-agent"},
     headRefName: $head, baseRefName: $base, reviewDecision: "", latestReviews: [],
     threads: [], reviews: [], comments: []
   }]' --argjson n "$1" --arg head "$2" --arg base "$3"
-}
-
-# Un fil de revue sur a.txt, ligne 7 ; ses messages sont donnés « auteur:corps ».
-thread() { # numéro id résolu message…
-  local n=$1 id=$2 resolved=$3 message i=0
-  shift 3
-  world '(.prs[] | select(.number == $n) | .threads) += [{id: $id, isResolved: $resolved, path: "a.txt", line: 7, originalLine: 7, comments: []}]' \
-    --argjson n "$n" --arg id "$id" --argjson resolved "$resolved"
-  for message in "$@"; do
-    i=$((i + 1))
-    world '(.prs[].threads[] | select(.id == $id) | .comments) += [{author: {login: $who}, body: $body, url: ("https://github.com/o/r/pull/" + $n + "#discussion_" + $id + "_" + $i), createdAt: ("2026-01-01T00:00:0" + $i + "Z")}]' \
-      --arg n "$n" --arg id "$id" --arg i "$i" --arg who "${message%%:*}" --arg body "${message#*:}"
-  done
 }
 
 review() { # numéro id auteur corps date [état]
@@ -52,57 +42,93 @@ rework() { run bash "$SCRIPT" "$@"; }
 # Lit la sortie JSON de `pending`.
 out() { j -c "$@" <<<"$output"; }
 
-# Les identifiants des éléments en attente, une couche par ligne.
-pending_ids() { out -r '.layers[] | [.number, (.pending // [] | map(.id) | join(" "))] | join(": ")'; }
+# Les identifiants des éléments en attente.
+pending_ids() { out -r '.pending | map(.id) | join(" ")'; }
 
 posted() { j -c "$@" "$FAKE_GH_LOG"; }
 
-@test "pending reads the stack bottom to top from any of its PRs" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
-  pr 3 layer-c layer-b
-  pr 9 other main
+@test "pending gives the PR: its number, title, branches, author, draft and approval" {
+  pr 1 work main
 
-  for start in 1 2 3; do
-    rework pending "$start"
-    assert_eq 0 "$status" "status from #$start"
-    assert_eq '"main"' "$(out .trunk)" "trunk from #$start"
-    assert_eq '[1,2,3]' "$(out '[.layers[].number]')" "layers from #$start"
-  done
-  assert_eq '[["layer-a","main"],["layer-b","layer-a"],["layer-c","layer-b"]]' \
-    "$(out '[.layers[] | [.head, .base]]')" "heads and bases"
-}
-
-@test "a single PR is a stack of one layer" {
-  pr 4 alone main
-
-  rework pending 4
+  rework pending 1
   assert_eq 0 "$status" "status"
-  assert_eq '{"trunk":"main","layers":[4]}' "$(out -c '{trunk, layers: [.layers[].number]}')" "stack"
+  assert_eq '{"number":1,"title":"Title of work","head":"work","trunk":"main","author":{"login":"charlouze-dev-agent","app":true},"draft":false,"approval":"none","reviewers":[],"pending":[]}' \
+    "$(out .)" "pull request"
+
+  set_pr 1 '.author = {login: "alice", is_bot: false}'
+  rework pending 1
+  assert_eq '{"login":"alice","app":false}' "$(out .author)" "a human author"
 }
 
-@test "a stack that forks fails with code 3, naming both PRs" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
-  pr 3 layer-c layer-a
+@test "pending gives the approval, by the review decision or, when empty, by the latest reviews, and no element once approved" {
+  local case n approval pending
+  for case in "${approval_cases[@]}"; do
+    IFS='|' read -r n _ _ approval <<<"$case"
+    pr "$n" "work-$n" main
+    set_approval_case "$case"
+    comment "$n" "C$n" carol "Look" 2026-01-01T00:00:01Z
+
+    rework pending "$n"
+    assert_eq 0 "$status" "status of #$n"
+    assert_eq "$approval" "$(out -r .approval)" "approval of #$n"
+    pending="C$n"
+    if [ "$approval" = approved ]; then pending=""; fi
+    assert_eq "$pending" "$(pending_ids)" "pending on #$n"
+  done
+}
+
+@test "a draft gives its pending elements, like any other PR" {
+  pr 1 work main
+  set_pr 1 '.isDraft = true'
+  comment 1 C1 carol "Look" 2026-01-01T00:00:01Z
+
+  rework pending 1
+  assert_eq 0 "$status" "status"
+  assert_eq true "$(out .draft)" "draft"
+  assert_eq "C1" "$(pending_ids)" "pending"
+}
+
+@test "pending reads the one PR it is given, whatever is under or above it" {
+  pr 1 below main
+  pr 2 work below
+  pr 3 above work
+  pr 4 beside work
+  for n in 1 2 3 4; do comment "$n" "C$n" carol "Look" 2026-01-01T00:00:01Z; done
 
   rework pending 2
-  assert_eq 3 "$status" "status"
-  [[ "$output" == *"#2"*"#3"* ]] || { echo "both PRs not named: $output"; return 1; }
+  assert_eq 0 "$status" "status"
+  assert_eq '[2,"below"]' "$(out '[.number, .trunk]')" "pull request"
+  assert_eq "C2" "$(pending_ids)" "pending"
+}
+
+@test "pending gives the past reviewers, the PR's author left out, whatever the form of their login" {
+  pr 1 work main
+  latest_review 1 alice CHANGES_REQUESTED
+  latest_review 1 bob COMMENTED
+  latest_review 1 charlouze-dev-agent COMMENTED
+  latest_review 1 'charlouze-dev-agent[bot]' COMMENTED
+
+  rework pending 1
+  assert_eq 0 "$status" "status"
+  assert_eq '["alice","bob"]' "$(out .reviewers)" "reviewers of an app's PR"
+
+  set_pr 1 '.author = {login: "alice"}'
+  rework pending 1
+  assert_eq '["bob","charlouze-dev-agent","charlouze-dev-agent[bot]"]' "$(out .reviewers)" "reviewers of a human's PR"
 }
 
 @test "an unresolved thread whose last message comes from a human is pending, with all its messages" {
-  pr 1 layer-a main
+  pr 1 work main
   thread 1 T1 false "alice:Rename this" "charlouze-dev-agent:🤖 Done" "alice:Not quite"
 
   rework pending 1
   assert_eq 0 "$status" "status"
   assert_eq '[{"kind":"thread","id":"T1","url":"https://github.com/o/r/pull/1#discussion_T1_1","path":"a.txt","line":7,"messages":[{"author":"alice","body":"Rename this"},{"author":"charlouze-dev-agent","body":"🤖 Done"},{"author":"alice","body":"Not quite"}]}]' \
-    "$(out '.layers[0].pending')" "pending"
+    "$(out '.pending')" "pending"
 }
 
 @test "a thread whose last message starts with the mark is not pending, whoever posted it, nor a resolved thread" {
-  pr 1 layer-a main
+  pr 1 work main
   thread 1 T1 false "alice:Rename this" "charlouze-dev-agent:🤖 Done"
   thread 1 T2 false "alice:Rename that" "alice:🤖 Done"
   thread 1 T3 true "alice:And this"
@@ -113,11 +139,11 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 
   rework pending 1
   assert_eq 0 "$status" "status"
-  assert_eq "1: T4 T5 T6" "$(pending_ids)" "pending"
+  assert_eq "T4 T5 T6" "$(pending_ids)" "pending"
 }
 
 @test "a review body or a PR comment is pending until a PR comment of the agent's answers it, by its link" {
-  pr 1 layer-a main
+  pr 1 work main
   review 1 R1 alice "Overall, split this" 2026-01-01T00:00:01Z
   comment 1 C1 bob "And the README?" 2026-01-01T00:00:02Z
   comment 1 C10 bob "And the docs?" 2026-01-01T00:00:03Z
@@ -136,13 +162,13 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 
   rework pending 1
   assert_eq 0 "$status" "status"
-  assert_eq "1: R2 C1 C2" "$(pending_ids)" "pending"
+  assert_eq "R2 C1 C2" "$(pending_ids)" "pending"
   assert_eq '[{"kind":"review","id":"R2","url":"https://github.com/o/r/pull/1#R2","messages":[{"author":"alice","body":"One more thing"}]},{"kind":"comment","id":"C1","url":"https://github.com/o/r/pull/1#C1","messages":[{"author":"bob","body":"And the README?"}]}]' \
-    "$(out '.layers[0].pending[0:2]')" "elements"
+    "$(out '.pending[0:2]')" "elements"
 }
 
 @test "a review body or a PR comment that starts with the mark is the agent's, whoever posted it" {
-  pr 1 layer-a main
+  pr 1 work main
   comment 1 C1 alice "🤖 Done" 2026-01-01T00:00:01Z
   review 1 R1 charlouze-dev-agent "🤖 Points of attention" 2026-01-01T00:00:02Z
   review 1 R2 charlouze-dev-agent "Points of attention" 2026-01-01T00:00:03Z
@@ -150,62 +176,12 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 
   rework pending 1
   assert_eq 0 "$status" "status"
-  assert_eq "1: R2 C2" "$(pending_ids)" "pending"
-}
-
-@test "an approved layer is skipped, by its review decision or, when empty, by its latest reviews" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
-  pr 3 layer-c layer-b
-  pr 4 layer-d layer-c
-  set_pr 1 '.reviewDecision = "APPROVED"'
-  latest_review 2 alice APPROVED
-  latest_review 3 alice APPROVED
-  latest_review 3 bob CHANGES_REQUESTED
-  set_pr 4 '.reviewDecision = "REVIEW_REQUIRED"'
-  latest_review 4 alice APPROVED
-  for n in 1 2 3 4; do comment "$n" "C$n" carol "Look" 2026-01-01T00:00:01Z; done
-
-  rework pending 1
-  assert_eq 0 "$status" "status"
-  assert_eq '[[1,"approved",null],[2,"approved",null],[3,null,["C3"]],[4,null,["C4"]]]' \
-    "$(out '[.layers[] | [.number, .skipped, (.pending // null | if . then map(.id) else . end)]]')" "layers"
-}
-
-@test "a draft layer and every layer above it are skipped" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
-  pr 3 layer-c layer-b
-  set_pr 2 '.isDraft = true'
-  set_pr 3 '.reviewDecision = "APPROVED"'
-  for n in 1 2 3; do comment "$n" "C$n" carol "Look" 2026-01-01T00:00:01Z; done
-
-  rework pending 1
-  assert_eq 0 "$status" "status"
-  assert_eq '[[1,null],[2,"draft"],[3,"above draft"]]' "$(out '[.layers[] | [.number, .skipped]]')" "layers"
-  assert_eq '["C1"]' "$(out '.layers[0].pending | map(.id)')" "pending"
-}
-
-@test "each layer gives its past reviewers, the PR's author left out, whatever the form of their login" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
-  set_pr 1 '.reviewDecision = "CHANGES_REQUESTED"'
-  latest_review 1 alice CHANGES_REQUESTED
-  latest_review 1 bob COMMENTED
-  latest_review 1 charlouze-dev-agent COMMENTED
-  latest_review 1 'charlouze-dev-agent[bot]' COMMENTED
-  set_pr 2 '.author = {login: "alice"}'
-  latest_review 2 alice COMMENTED
-  latest_review 2 charlouze-dev-agent COMMENTED
-
-  rework pending 1
-  assert_eq 0 "$status" "status"
-  assert_eq '[["alice","bob"],["charlouze-dev-agent"]]' "$(out '[.layers[].reviewers]')" "reviewers"
+  assert_eq "R2 C2" "$(pending_ids)" "pending"
 }
 
 @test "everything is read across pages: threads, their messages, review bodies and PR comments" {
   export FAKE_GH_PAGE_SIZE=2
-  pr 1 layer-a main
+  pr 1 work main
   thread 1 T1 false "alice:One"
   thread 1 T2 false "alice:Two"
   thread 1 T3 false "alice:Three" "bob:Indeed" "alice:Four"
@@ -220,22 +196,22 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 
   rework pending 1
   assert_eq 0 "$status" "status"
-  assert_eq "1: T1 T2 T3 R1 R2 R3 C1 C2 C3" "$(pending_ids)" "pending"
-  assert_eq '["Three","Indeed","Four"]' "$(out '.layers[0].pending[2].messages | map(.body)')" "messages of T3"
+  assert_eq "T1 T2 T3 R1 R2 R3 C1 C2 C3" "$(pending_ids)" "pending"
+  assert_eq '["Three","Indeed","Four"]' "$(out '.pending[2].messages | map(.body)')" "messages of T3"
 }
 
 @test "an outdated thread gives its original line" {
-  pr 1 layer-a main
+  pr 1 work main
   thread 1 T1 false "alice:Rename this"
   world '(.prs[].threads[] | select(.id == "T1")) |= (.line = null | .originalLine = 4)'
 
   rework pending 1
   assert_eq 0 "$status" "status"
-  assert_eq '["a.txt",4]' "$(out '.layers[0].pending[0] | [.path, .line]')" "path and line"
+  assert_eq '["a.txt",4]' "$(out '.pending[0] | [.path, .line]')" "path and line"
 }
 
 @test "reply answers a thread in the thread, starting with the mark" {
-  pr 1 layer-a main
+  pr 1 work main
   thread 1 T1 false "alice:Rename this"
 
   rework reply T1 "Renamed, in a fixup! of abc123."
@@ -244,7 +220,7 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 }
 
 @test "reply answers a review body or a PR comment by a PR comment that quotes it, starting with the mark" {
-  pr 1 layer-a main
+  pr 1 work main
   review 1 R1 alice $'Split this.\nAnd test it.' 2026-01-01T00:00:01Z
   comment 1 C1 bob "And the README?" 2026-01-01T00:00:02Z
 
@@ -259,12 +235,37 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
     "$(posted .)" "posted"
 }
 
+@test "reply given the two commits around a change ends on the line that links their comparison" {
+  local before=1111111111111111111111111111111111111111 after=abcdefabcdefabcdefabcdefabcdefabcdefabcd
+  local line="🔀 [$before..$after](https://github.com/o/r/compare/$before..$after)"
+  pr 1 work main
+  thread 1 T1 false "alice:Rename this"
+  comment 1 C1 bob "And the README?" 2026-01-01T00:00:02Z
+
+  rework reply T1 "Renamed." "$before" "$after"
+  assert_eq 0 "$status" "status of the thread's reply"
+  assert_eq "🤖 Renamed.
+
+$line" "$(posted -r .body)" "posted in the thread"
+
+  : >"$FAKE_GH_LOG"
+  rework reply C1 "Updated." "$before" "$after"
+  assert_eq 0 "$status" "status of the comment's reply"
+  assert_eq "🤖 https://github.com/o/r/pull/1#C1
+
+> And the README?
+
+Updated.
+
+$line" "$(posted -r .body)" "posted on the PR"
+}
+
 @test "an element answered by reply is no longer pending, under any identity, and the others still are" {
   for user in charlouze-dev-agent alice; do
     echo '{"prs": []}' >"$FAKE_GH_WORLD"
     : >"$FAKE_GH_LOG"
     export FAKE_GH_USER=$user
-    pr 1 layer-a main
+    pr 1 work main
     thread 1 T1 false "alice:Rename this"
     review 1 R1 alice "Split this" 2026-01-01T00:00:01Z
     comment 1 C1 alice "And the README?" 2026-01-01T00:00:02Z
@@ -278,12 +279,12 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 
     rework pending 1
     assert_eq 0 "$status" "status of pending as $user"
-    assert_eq "1: R1 C2" "$(pending_ids)" "pending as $user"
+    assert_eq "R1 C2" "$(pending_ids)" "pending as $user"
   done
 }
 
 @test "reply takes a body that starts with dashes" {
-  pr 1 layer-a main
+  pr 1 work main
   thread 1 T1 false "alice:Rename this"
 
   rework reply T1 "--- a rule, then text"
@@ -294,56 +295,40 @@ posted() { j -c "$@" "$FAKE_GH_LOG"; }
 }
 
 @test "reply to an id that is no element fails with code 2, posting nothing" {
-  pr 1 layer-a main
+  pr 1 work main
 
   rework reply PR_1 "Renamed."
   assert_eq 2 "$status" "status"
   assert_eq "" "$(posted .)" "posted"
 }
 
-@test "comment posts a PR comment of the agent's, marked, which answers nothing" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
-  comment 2 C1 alice "And the README?" 2026-01-01T00:00:01Z
-
-  rework comment 2 "Corrected for #3 by abc123."
-  assert_eq 0 "$status" "status"
-  assert_eq "https://github.com/o/r/posted/1" "$output" "link of the comment"
-  assert_eq '[{"on":"pr","id":"PR_2","body":"🤖 Corrected for #3 by abc123."}]' "$(posted -s .)" "posted"
-
-  rework pending 2
-  assert_eq 0 "$status" "status of pending"
-  assert_eq "C1" "$(out -r '.layers[] | select(.number == 2) | .pending | map(.id) | join(" ")')" "pending on #2"
-}
-
-@test "a failure of gh fails with code 1, whatever gh's own code, and gives no partial stack" {
-  pr 1 layer-a main
-  pr 2 layer-b layer-a
+@test "a failure of gh fails with code 1, whatever gh's own code, and gives no partial output" {
+  pr 1 work main
   thread 1 T1 false "alice:Rename this"
 
-  export FAKE_GH_FAIL="number=2" FAKE_GH_FAIL_CODE=4
-  rework pending 1
-  assert_eq 1 "$status" "status of pending"
-  [[ "$output" == *"simulated failure"* ]] || { echo "not a failure of gh: $output"; return 1; }
-  [[ "$output" != *trunk* ]] || { echo "partial stack given: $output"; return 1; }
+  # Chaque lecture échoue tour à tour : la PR, puis ses échanges.
+  for reading in "pr view" PrThreads PrReviews PrComments; do
+    export FAKE_GH_FAIL=$reading FAKE_GH_FAIL_CODE=4
+    run --separate-stderr bash "$SCRIPT" pending 1
+    assert_eq 1 "$status" "status with $reading failing"
+    assert_eq "" "$output" "output with $reading failing"
+    [[ "$stderr" == *"simulated failure"* ]] || { echo "not a failure of gh: $stderr"; return 1; }
+  done
 
   export FAKE_GH_FAIL=ReplyInThread FAKE_GH_FAIL_CODE=2
   rework reply T1 "Renamed."
   assert_eq 1 "$status" "status of reply"
   [[ "$output" == *"simulated failure"* ]] || { echo "not a failure of gh: $output"; return 1; }
-
-  export FAKE_GH_FAIL=CommentOnPr FAKE_GH_FAIL_CODE=2
-  rework comment 1 "Corrected."
-  assert_eq 1 "$status" "status of comment"
-  [[ "$output" == *"simulated failure"* ]] || { echo "not a failure of gh: $output"; return 1; }
   assert_eq "" "$(posted .)" "posted"
 }
 
 @test "a wrong usage fails with code 2" {
-  pr 1 layer-a main
+  local sha=1111111111111111111111111111111111111111
+  pr 1 work main
+  thread 1 T1 false "alice:Rename this"
   for usage in "" "merge 1" "pending" "pending one" "pending 1 2" "pending --login 1" "pending --verbose 1" \
-    "reply T1" "reply T1 ''" "reply T1 body extra" \
-    "comment 1" "comment one body" "comment 1 ''" "comment 1 body extra"; do
+    "reply T1" "reply T1 ''" "reply T1 body $sha" "reply T1 body $sha $sha extra" \
+    "reply T1 body ${sha:0:7} $sha" "reply T1 body $sha main" "comment 1 body"; do
     eval "rework $usage"
     assert_eq 2 "$status" "status of \"$usage\""
   done
