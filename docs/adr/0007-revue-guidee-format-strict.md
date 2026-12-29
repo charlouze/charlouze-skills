@@ -1,6 +1,6 @@
 # La revue guidée tient un format strict, lisible par une machine, sans dépendre de bb
 
-La revue guidée présente ses éléments, reçoit les verdicts et montre sa soumission dans un format strict, écrit dans la skill elle-même : des éléments numérotés sur toute la pile, les triviaux en une ligne chacun, les autres avec leurs champs dans un ordre fixe, des messages de l'humain aux préfixes fixes, une soumission en markdown à marques fixes. Ce format se lit à l'œil dans Claude Code, et le plugin bb le lit pour montrer la revue, sans outil ni consigne qui change la skill. Le framework ne porte ainsi aucun besoin propre à bb au-delà de ce format, qui sert aussi en natif.
+La revue guidée présente ses éléments, reçoit les verdicts et montre sa soumission dans un format strict, écrit dans la skill elle-même : des éléments numérotés sur toute la PR, les triviaux en une ligne chacun, les autres avec leurs champs dans un ordre fixe, des messages de l'humain aux préfixes fixes, une soumission en markdown à marques fixes. Ce format se lit à l'œil dans Claude Code, et le plugin bb le lit pour montrer la revue, sans outil ni consigne qui change la skill. Le framework ne porte ainsi aucun besoin propre à bb au-delà de ce format, qui sert aussi en natif.
 
 ## Considered Options
 
@@ -10,4 +10,4 @@ La revue guidée présente ses éléments, reçoit les verdicts et montre sa sou
 
 ## Consequences
 
-Changer le format casse le plugin bb : tout changement du format est une rupture, livrée avec la version du plugin qui la lit.
+Changer le format casse le plugin bb. Le format peut changer sans attendre la version du plugin qui le lit : l'humain, leur seul utilisateur, accepte l'écart, et la spec de changement donne le nouveau format mot pour mot, dont part celle du plugin.

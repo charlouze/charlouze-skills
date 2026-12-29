@@ -61,13 +61,6 @@ _Avoid_ : standard, checklist
 Une étape du flux où un projet branche ses grilles : la spec, la conception ou la revue.
 _Avoid_ : hook (seul), étape
 
-**Pile** (*Stack*) :
-Une suite de PR posées chacune sur la précédente, revues une à une et fusionnées ensemble.
-_Avoid_ : chaîne, série
-
-**Couche** (*Layer*) :
-Une PR d'une pile.
-
 **Tronc** (*Trunk*) :
 La branche que vise une PR, et où elle est fusionnée.
 _Avoid_ : base, main
@@ -144,12 +137,8 @@ _Avoid_ : ignoré, sauté
 Le verdict d'une vérification manuelle à refaire à la revue guidée suivante. Sa case reste non cochée, et elle n'empêche pas la soumission.
 _Avoid_ : en suspens (reposé dans la même revue), sautée
 
-**Sans objet** (*Moot*) :
-Le verdict d'une vérification manuelle dont une couche du dessus a remplacé le comportement : sa case se coche sans qu'elle soit faite, et la review de sa couche dit pourquoi.
-_Avoid_ : obsolète, caduque
-
 **Revue guidée** (*Guided review*) :
-La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une pile, en une phase de lecture puis une phase de vérification, et dont l'agent poste les verdicts sous le nom de l'humain, une review par couche.
+La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une PR, en une phase de lecture puis une phase de vérification, et dont l'agent poste les verdicts sous le nom de l'humain, en une seule review.
 _Avoid_ : walkthrough, débrief
 
 **Élément** (*Review item*) :
@@ -165,7 +154,7 @@ Le verdict que l'agent propose pour un élément, et que l'humain adopte d'un «
 _Avoid_ : recommandation
 
 **Élément trivial** (*Trivial item*) :
-Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que s'il applique une ADR acceptée, que sa ligne nomme : une ADR du tronc, ou une que la pile écrit parce que sa spec de changement la donne.
+Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que s'il applique une ADR acceptée, que sa ligne nomme : une ADR du tronc, ou une que la PR écrit parce que sa spec de changement la donne.
 _Avoid_ : élément mineur, évident
 
 **Phase de lecture** (*Reading phase*) :
@@ -181,11 +170,11 @@ Ce qui ouvre la phase de vérification : les environnements de test que l'agent 
 _Avoid_ : plan de vérification
 
 **Environnement de test** (*Test environment*) :
-Ce que l'agent prépare et lance en revue guidée, au haut des couches revues, pour que l'humain y fasse des vérifications manuelles ou y essaie ce qu'il veut.
+Ce que l'agent prépare et lance en revue guidée, au dernier commit de la PR revue, pour que l'humain y fasse des vérifications manuelles ou y essaie ce qu'il veut.
 _Avoid_ : banc de test, env
 
 **Soumission** (*Submission*) :
-Les reviews que la revue guidée poste sur une pile, une par couche, montrées ensemble à l'humain avant qu'il ne les fasse poster.
+La review que la revue guidée poste sur une PR, montrée à l'humain avant qu'il ne la fasse poster.
 _Avoid_ : envoi (celui des verdicts)
 
 **Enjeu** (*Stake*) :

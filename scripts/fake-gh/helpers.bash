@@ -1,5 +1,5 @@
 # Les aides communes des tests qui préparent un monde JSON pour le `gh` simulé :
-# `scripts/stack.bats`, `scripts/pull-request.bats`,
+# `scripts/pull-request.bats`,
 # `skills/rework-pr/scripts/rework-pr.bats`,
 # `skills/guided-review/scripts/guided-review.bats` et
 # `skills/setup-charlouze-skills/scripts/classify-instructions.bats`, qui les
