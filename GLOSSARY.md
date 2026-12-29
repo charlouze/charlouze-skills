@@ -132,7 +132,7 @@ _Avoid_ : test manuel, recette
 La passe où l'agent traite les commentaires de revue d'une pile, couche par couche.
 _Avoid_ : correction (c'est un `fixup!`), retours
 
-**Élément en attente** (*Pending item*) :
+**Élément en attente** (*Pending element*) :
 Ce que la reprise doit traiter : un fil de revue non résolu, un corps de revue ou un commentaire de PR, posé par un autre que l'agent sur une couche ni approuvée, ni draft, ni au-dessus d'une draft, et auquel l'agent n'a pas encore répondu. Seul l'humain résout un fil.
 _Avoid_ : fil en attente (un fil n'en est qu'un genre), commentaire non traité, retour ouvert
 
