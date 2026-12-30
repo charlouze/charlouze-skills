@@ -75,9 +75,7 @@ Done when you hold the numbered list of every item of the PR, or know that it is
 
 Sort the reading phase's items first, so that the human's attention goes where it is needed. An item is **trivial** when you propose `ok`, you have checked what it says against the diff, and neither rule below keeps it in full. In doubt, it is not trivial.
 
-- **Design choices.** Hold each item yourself against this definition, whatever its text or its rank says of it:
-
-  **A design choice** is a choice of structure that a module other than the one that carries it must know or depends on, and to which there was another credible solution: a split into modules, an interface, the direction of a dependency, the shape of stored or exchanged data, a library, a pattern others will have to follow. A detail internal to one module is none. In instructions, a file or a skill counts as a module: the file a rule lives in, who reads it and when, and a format that another reads are design choices; a text moved without changing who reads it is none.
+- **Design choices.** Read `docs/agents/design-choices.md`, and hold each item yourself against its definition, whatever the item's text or its rank says of it.
 
   A design choice is trivial only when it applies an **accepted ADR**, which its header names: an ADR of the trunk, or one the PR writes because its change spec gives it. An ADR text only proposed in a point is not accepted, nor is an ADR that only a ticket standing for the change spec gives. Any other design choice is presented in full, one that departs from an ADR included. When the change spec, or the ticket that stands for it, holds the choice, its `**Avis**` says so and cites the passage: the human may never have approved it.
 - **Never trivial**, even a design choice that applies an accepted ADR:

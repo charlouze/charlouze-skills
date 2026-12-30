@@ -12,6 +12,7 @@ Some instructions are a whole file of `docs/agents/`, whose plugin text is the f
 - `docs/agents/domain-docs.md`, [domain-docs.md](domain-docs.md): what a grilling does with the domain docs it settles, born in a change spec only. The block's `Domain docs in change specs` line points at it.
 - `docs/agents/question-rounds.md`, [question-rounds.md](question-rounds.md): the questions of a series put to the human in rounds, frozen once asked, whichever skill asks them. The block's `Question rounds` line points at it.
 - `docs/agents/subagent-models.md`, [subagent-models.md](subagent-models.md): the rule that reads `docs/agents/models.md`, the subagent roles, their values and the report. The block's `Models` line points at it.
+- `docs/agents/design-choices.md`, [design-choices.md](design-choices.md): what a design choice is, and what each one gives. No line of the block points at it: the `Points of attention` clause of `docs/agents/ticket-work.md` and `/guided-review` do, and the orchestrator of a run gives it to its subagents.
 
 ## Planning the change
 
