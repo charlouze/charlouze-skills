@@ -533,7 +533,7 @@ fi
 
 setup_dir=skills/setup-charlouze-skills
 # Les consignes-fichiers : docs/agents/<nom>.md, dont le texte est $setup_dir/<nom>.md.
-file_instructions=(change-spec git-history delivery ticket-work agent-check slicing autonomous-triage domain-docs question-rounds subagent-models)
+file_instructions=(change-spec git-history delivery ticket-work agent-check slicing autonomous-triage domain-docs question-rounds subagent-models design-choices)
 # Celles que le plugin ne porte plus, gardées ici pour qu'une relance les retire.
 dropped_file_instructions=(stacked-delivery layer)
 {

@@ -49,3 +49,7 @@ When a change adds, renames or removes a skill, or changes what a flow step does
 ## Manual checks
 
 No manual checks in this repo: a change ships once its tests, its reviews and its points of attention are settled, and the human reports back from real use. This overrides every plugin instruction that asks for them: a pull request has no *Manual checks* section, and a guided review has no checking phase. What only real use can prove, and that could not be undone if it failed, is a point of attention.
+
+## Projects behind on their setup
+
+A project whose setup is not up to date is not supported: a skill may rely on every file the current setup writes. Write no copy, fallback or compatibility for an older setup, and never justify a design by one. The setup's own update of the instructions it wrote (ADR 0009) stays.

@@ -29,7 +29,7 @@ La description d'un changement à venir, telle que la produit `/to-spec`, parent
 _Avoid_ : spec (seul), PRD ; à ne pas confondre avec un lot, l'autre ticket parent
 
 **Ticket** (*Ticket*) :
-Une issue qu'un agent peut prendre et que ferme la PR qui la livre : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit et les ADR qu'elle écrit, ou une issue isolée, comme une dérive.
+Une issue qu'un agent peut prendre et que ferme la PR qui la livre : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit, les ADR qu'elle écrit et les choix validés qu'elle applique, ou une issue isolée, comme une dérive.
 _Avoid_ : story, US
 
 **Lot** (*Lot*) :
@@ -105,6 +105,10 @@ _Avoid_ : dépendance, prérequis
 Un choix de structure qu'un autre module que celui qui le porte doit connaître ou dont il dépend, et auquel il existait une autre solution crédible. Le fichier d'une consigne ou une skill y compte comme un module.
 _Avoid_ : décision technique, détail d'implémentation
 
+**Choix validé** (*Validated choice*) :
+Un choix de conception d'une spec de changement que l'humain a accepté avant sa publication, et qu'elle numérote.
+_Avoid_ : choix approuvé (l'approbation est celle d'une PR), décision validée
+
 **Point d'attention** (*Point of attention*) :
 Ce que l'agent soumet au jugement du relecteur dans une PR : tout choix de conception, un endroit où, en lisant le diff seul, il pourrait passer à côté de quelque chose ou ne pas être d'accord, ou une décision que l'agent a prise sans l'humain, avec sa raison et ce qu'elle coûte si elle est fausse. Il est ancré quand il porte sur une plage d'une ou de plusieurs lignes d'un fichier du diff, libre sinon. Approuver la PR le tranche.
 _Avoid_ : arbitrage, décision à trancher, remarque, note de revue
@@ -154,7 +158,7 @@ Le verdict que l'agent propose pour un élément, et que l'humain adopte d'un «
 _Avoid_ : recommandation
 
 **Élément trivial** (*Trivial item*) :
-Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que s'il applique une ADR acceptée, que sa ligne nomme : une ADR du tronc, ou une que la PR écrit parce que sa spec de changement la donne.
+Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que si les ADR acceptées ou les choix validés que nomme son en-tête le couvrent en entier. Est acceptée une ADR du tronc, ou une que la PR écrit parce que sa spec de changement la donne.
 _Avoid_ : élément mineur, évident
 
 **Phase de lecture** (*Reading phase*) :

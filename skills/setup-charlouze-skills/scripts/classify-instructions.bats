@@ -1094,6 +1094,24 @@ Agent check: follow the file.}" >/dev/null
   assert_eq '["current","none"]' "$(file_entry docs/agents/agent-check.md '[.state, .action]')" "file identical to the plugin's"
 }
 
+@test "a rerun on a project set up before the design choices adds their file, without a question, and no line" {
+  v1=$(plugin_version "No design choices" <<<"$V1_BLOCK")
+  files_version "Design choices file" "design-choices.md|What a design choice is." >/dev/null
+  publish
+  v1_in_project "$v1"
+
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '[["docs/agents/design-choices.md","missing","add"]]' \
+    "$(out '[.entries[] | select(.action != "none") | [.file, .state, .action]]')" "only the file changes"
+
+  file_in_project docs/agents/design-choices.md "What a design choice is."
+  project_commit "Add the file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry docs/agents/design-choices.md '[.state, .action]')" "file identical to the plugin's"
+}
+
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
 
 # Le déplacement des consignes : CLAUDE.md passe dans AGENTS.md, et n'en garde que l'import.
