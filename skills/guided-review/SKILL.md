@@ -77,8 +77,11 @@ Sort the reading phase's items first, so that the human's attention goes where i
 
 - **Design choices.** Read `docs/agents/design-choices.md`, and hold each item yourself against its definition, whatever the item's text or its rank says of it.
 
-  A design choice is trivial only when it applies an **accepted ADR**, which its header names: an ADR of the trunk, or one the PR writes because its change spec gives it. An ADR text only proposed in a point is not accepted, nor is an ADR that only a ticket standing for the change spec gives. Any other design choice is presented in full, one that departs from an ADR included. When the change spec, or the ticket that stands for it, holds the choice, its `**Avis**` says so and cites the passage: the human may never have approved it.
-- **Never trivial**, even a design choice that applies an accepted ADR:
+  A design choice is trivial only when what its header names, one or more accepted ADRs or validated choices, **covers it whole**. As soon as the item adds or changes a design choice beyond them, or departs from an accepted ADR or a validated choice, it is presented in full, and its `**Avis**` says what is not covered. An addition internal to one module is no design choice: it does not keep the item from being trivial.
+  - An **accepted ADR** is an ADR of the trunk, or one the PR writes because its change spec gives it. An ADR text only proposed in a point is not accepted, nor is an ADR that only a ticket standing for the change spec gives.
+  - A validated choice covers by its validated text alone: what applies a correction written under it is not covered, and the header does not name that choice.
+  - When the change spec, or the ticket that stands for it, holds a choice that is not validated, the `**Avis**` says so and cites the passage: the human may never have accepted it.
+- **Never trivial**, even a design choice covered whole:
   - what changes the user's main path, can lose or expose data, acts under the human's name, or contradicts a functional spec or an ADR;
   - a point that says not to merge, or that comes with an ADR proposal;
   - a body point and a thread that may be the same point;
@@ -88,15 +91,15 @@ Sort the reading phase's items first, so that the human's attention goes where i
 Open on the trivial items, when there are any, all in one list, one line each, in the list's order:
 
 ```markdown
-- 🔎 **E<n>** - **<title>** : choix de conception, ADR <nnnn> · [#<ticket>](<ticket link>) · `<path>:<start>-<end>` ➡️ ok : <why it is trivial>
+- 🔎 **E<n>** - **<title>** : choix de conception, ADR <nnnn>, C<n> · [#<ticket>](<ticket link>) · `<path>:<start>-<end>` ➡️ ok : <why it is trivial>
 ```
 
-Only a design choice carries the mention `choix de conception`; its reason says how the choice applies the ADR, without repeating its number, which the header gives.
+Only a design choice carries the mention `choix de conception`; its reason says how the choice applies what the header names, without repeating the numbers.
 
 Then present every other item in full, in the list's order, each in this format, items separated by a line `---`:
 
 ````markdown
-🔎 **E<n>** - **<title>** : réponse à ton commentaire · choix de conception, ADR <nnnn> · [#<ticket>](<ticket link>) · `<path>:<start>-<end>`
+🔎 **E<n>** - **<title>** : réponse à ton commentaire · choix de conception, ADR <nnnn>, C<n> · [#<ticket>](<ticket link>) · `<path>:<start>-<end>`
 
 ```diff
 @@ -<old start>,<old count> +<new start>,<new count> @@
@@ -115,7 +118,7 @@ Then present every other item in full, in the list's order, each in this format,
 
 - **The header**, the same in a trivial item's line, where it ends before the `➡️`. `<title>` is a few words of your own, bold alone, the number bold alone, a dash between them. After the title come a colon, then up to four parts, separated by ` · `, each only when it exists:
   1. `réponse à ton commentaire`, for an `answer`;
-  2. `choix de conception`, for every design choice, trivial or in full, followed by `, ADR <nnnn>`, with its four-digit number, for each accepted ADR the choice applies. An ADR the choice departs from is never named here;
+  2. `choix de conception`, for every design choice, trivial or in full, followed by `, ADR <nnnn>`, with its four-digit number, for each accepted ADR the choice applies, then by `, C<n>` for each validated choice it applies, these in increasing order of their numbers. An ADR or a validated choice that the item departs from is never named here;
   3. the item's tickets, separated by a space, each a link, `[#<ticket>](https://github.com/<owner>/<repo>/issues/<ticket>)`;
   4. the range, `` `<path>:<start>-<end>` ``, both line numbers even when equal, for an item that has one: an `E<n>` without a range is a free point.
 
@@ -129,6 +132,10 @@ Then present every other item in full, in the list's order, each in this format,
   🔎 **E8** - **<title>** : choix de conception, ADR 0001, ADR 0007 · [#14](<ticket link>) · `src/a.ts:12-20`
   🔎 **E9** - **<title>** : réponse à ton commentaire · [#14](<ticket link>) · `src/a.ts:30-34`
   🔎 **E10** - **<title>** : réponse à ton commentaire · choix de conception · [#14](<ticket link>) · `src/a.ts:40-44`
+  🔎 **E11** - **<title>** : choix de conception, C3 · [#14](<ticket link>) · `src/a.ts:208-208`
+  🔎 **E12** - **<title>** : choix de conception, ADR 0001, ADR 0007, C3, C5 · [#14](<ticket link>) · `src/a.ts:12-20`
+  🔎 **E13** - **<title>** : réponse à ton commentaire · choix de conception, C3 · [#14](<ticket link>) · `src/a.ts:30-34`
+  - 🔎 **E14** - **<title>** : choix de conception, C3 · [#12](<ticket link>) · `src/b.ts:6-12` ➡️ ok : <how the choice applies the validated choice>
   🔎 **V1** - **<title>** : [#12](<ticket link>)
   ```
 - **The tickets** of a point are its `tickets`. Those of an answer are the ones that the commit carrying its lines names on its `Refs #<ticket>` lines: find it with `git blame -s -L <start>,<end> origin/<trunk>..<commit> -- <path>`, `<commit>` being the one the item's line numbers are those of, `<after>` or `origin/<head>`. A line that blame marks `^` comes from the trunk: it gives no ticket.

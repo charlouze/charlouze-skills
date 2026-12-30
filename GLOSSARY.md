@@ -158,7 +158,7 @@ Le verdict que l'agent propose pour un élément, et que l'humain adopte d'un «
 _Avoid_ : recommandation
 
 **Élément trivial** (*Trivial item*) :
-Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que s'il applique une ADR acceptée, que sa ligne nomme : une ADR du tronc, ou une que la PR écrit parce que sa spec de changement la donne.
+Un élément que l'agent propose d'accepter après avoir vérifié dans le diff ce qu'il dit, et qu'aucune exclusion de la revue guidée ne fait présenter en entier ; il tient en une ligne avec la raison, et l'humain l'accepte en ne le rouvrant pas. Un choix de conception ne l'est que si les ADR acceptées ou les choix validés que nomme son en-tête le couvrent en entier. Est acceptée une ADR du tronc, ou une que la PR écrit parce que sa spec de changement la donne.
 _Avoid_ : élément mineur, évident
 
 **Phase de lecture** (*Reading phase*) :
