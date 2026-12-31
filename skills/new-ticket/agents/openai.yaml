@@ -1,0 +1,3 @@
+interface:
+  display_name: "New Ticket"
+  short_description: "Create a ticket from an idea or a bug"
