@@ -5,7 +5,8 @@ Une skill de Matt est complétée par des consignes que pointe le fichier de con
 ## Consequences
 
 - **Complétées** :
-  - `to-spec` par `docs/agents/change-spec.md`, encart `ADRs` compris ;
+  - `wayfinder` par `docs/agents/wayfinder.md`, qui donne à la carte un ticket par spec de changement à écrire, hors de sa frontière ;
+  - `to-spec` par `docs/agents/change-spec.md`, encart `ADRs` compris, qui la fait aussi partir d'un de ces tickets et publier dedans ;
   - `to-tickets` par `docs/agents/slicing.md`, la consigne de découpage, qui confie aussi chaque ADR à un ticket ;
   - `implement-spec` par `docs/agents/delivery.md`, la consigne de livraison (ADR « Un enchaînement développe ses tickets en parallèle et les livre dans une seule PR »), que suit l'orchestrateur, et par `docs/agents/ticket-work.md`, que suit celui qui écrit le code d'un ticket ;
   - `implement`, lancée avec plusieurs tickets, par la même consigne, dont une partie la fait livrer comme `implement-spec` ;
@@ -18,6 +19,6 @@ Une skill de Matt est complétée par des consignes que pointe le fichier de con
 - **Ajoutées** : `grid-review` (les trois points d'accroche), `rework-pr`, `guided-review` et `writing-functional-specs`. Aucune ne reprend un nom court de Matt : entre deux plugins, ce nom va au premier activé.
 - Le ticket reste celui de Matt. La conception vit dans la spec de changement, que `/implement-spec` donne à chaque implémenteur. Un ticket plus riche obligerait à remplacer `/to-tickets`.
 - Une consigne qui contredit une skill de Matt se vérifie par un spike, ou à son premier usage réel quand un échec s'y verrait tout de suite et ne coûterait qu'à défaire. La vérification est à refaire quand Matt fait évoluer la skill : une nouvelle version peut la défaire sans prévenir (ADR 0006).
-- Les fichiers de `docs/agents/` que le plugin lit portent des noms anglais fixes : `grids.md`, `run.md`, `models.md`, `git-history.md`, `change-spec.md`, `delivery.md`, `ticket-work.md`, `agent-check.md`, `slicing.md`, `autonomous-triage.md`, `domain-docs.md`, `question-rounds.md`, `subagent-models.md`, `design-choices.md`.
+- Les fichiers de `docs/agents/` que le plugin lit portent des noms anglais fixes : `grids.md`, `run.md`, `models.md`, `git-history.md`, `wayfinder.md`, `change-spec.md`, `delivery.md`, `ticket-work.md`, `agent-check.md`, `slicing.md`, `autonomous-triage.md`, `domain-docs.md`, `question-rounds.md`, `subagent-models.md`, `design-choices.md`.
 - Une consigne qui complète une skill par un long texte vit dans un fichier de `docs/agents/`, et sa ligne du bloc dit quand le lire (ADR « Le bloc du plugin ne porte que des lignes, et le long texte d'une consigne vit dans `docs/agents/` »).
 - Le fichier de consignes est `AGENTS.md`, que `CLAUDE.md` importe, et le « bloc `CLAUDE.md` » ci-dessus est le bloc du plugin, où qu'il vive (ADR « Les consignes du projet vivent dans `AGENTS.md`, que `CLAUDE.md` importe »).

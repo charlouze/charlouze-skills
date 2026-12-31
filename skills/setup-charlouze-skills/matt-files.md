@@ -140,7 +140,7 @@ These labels mark a parent ticket, beside its state and its category. Unlike the
 - **`change-spec`**: a change spec, published by `/to-spec`; `/to-tickets` draws its sub-tickets from it.
 - **`lot`**: a parent ticket that groups tickets outside any change spec, on a single theme, made by the triage and delivered in a single pull request by `/implement`. Its body is the only interface between the triage that writes it and `/implement` that reads it. It gives what the lot is for, its target when it has one (a measure, a behaviour to feel), what it waits for when it must not start yet, then its sub-tickets as a numbered list in delivery order, one line per sub-ticket, `<n>. #<ticket> <title>`, followed by the reason for that order. A ticket it waits for is also its native blocker, only for the issue tracker to show the wait.
 
-A sub-ticket carries none of these labels.
+A sub-ticket of a change spec or of a lot carries none of these labels. A change spec may itself be a sub-ticket, of a `/wayfinder` map.
 ```
 
 ## Domain docs line

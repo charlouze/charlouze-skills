@@ -2,7 +2,8 @@
 
 Some instructions are a whole file of `docs/agents/`, whose plugin text is the file of this skill of the same name:
 
-- `docs/agents/change-spec.md`, [change-spec.md](change-spec.md): the instructions that complete `/to-spec`, the `Contexts`, `Spec delta`, `ADRs` and `Risks` sections of a change spec, its `Validated choices` subsection, its flag by exception, the grids it goes through and the human's review of its blocks, its ADRs and its design choices before publishing. The block's `Change spec` line points `/to-spec` at it.
+- `docs/agents/wayfinder.md`, [wayfinder.md](wayfinder.md): what completes `/wayfinder`, the ticket the map has for each change spec it leads to. The block's `Wayfinder` line points at it.
+- `docs/agents/change-spec.md`, [change-spec.md](change-spec.md): the instructions that complete `/to-spec`, its start from a planned change spec of a `/wayfinder` map, the `Contexts`, `Spec delta`, `ADRs` and `Risks` sections of a change spec, its `Validated choices` subsection, its flag by exception, the grids it goes through and the human's review of its blocks, its ADRs and its design choices before publishing. The block's `Change spec` line points `/to-spec` at it.
 - `docs/agents/git-history.md`, [git-history.md](git-history.md): the project's git history policy. The block's `Git history` line points at it.
 - `docs/agents/delivery.md`, [delivery.md](delivery.md): the delivery of a run in a single pull request, by `/implement-spec` or by `/implement` given two or more tickets or a lot, as its orchestrator runs it. The block's `Delivery` line points at it.
 - `docs/agents/ticket-work.md`, [ticket-work.md](ticket-work.md): what whoever writes the code of a run's ticket does, from its cycle to the pull request's body and its points of attention. No line of the block points at it: the orchestrator gives it to its subagents, and the orchestrator itself, `/rework-pr` and `/adopt-context` read its `Points of attention` clause.
