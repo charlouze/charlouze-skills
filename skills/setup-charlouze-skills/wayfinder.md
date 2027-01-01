@@ -11,7 +11,7 @@ A **planned change spec** is a child issue of the map that stands for one change
 - **Its label** is the `ready-for-human` role's (`docs/agents/triage-labels.md`). This replaces, for these tickets only, `/wayfinder`'s rule that a map's tickets never carry a triage label.
 - **What it waits for.** Each decision ticket of the map it waits for is its native blocker. A wait that no decision ticket carries goes in its body, and is over:
   - for fog, once it has left the map's **Not yet specified**;
-  - for another change spec, once that one is written, or, when the body says it waits for its delivery, once its ticket is closed.
+  - for another change spec, once that one is written, or, when the body says it waits for its delivery, once its ticket is closed as completed, by the `## Closing reasons` section of `docs/agents/triage-labels.md`. When that ticket is closed as a duplicate, the wait is on the issue that carries it; when it is closed as not planned, the wait remains, and `/to-spec` tells the human so.
 
 Create, attach and block them by the operations of `docs/agents/issue-tracker.md`, or by their fallbacks, in the same two passes as the decision tickets.
 
