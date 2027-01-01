@@ -6,7 +6,7 @@ Le bloc du plugin ne porte que des lignes. Une consigne qui complète une skill 
 
 - **Réécrire les sections plus court, dans le bloc** : chaque clause répond à un échec vu en usage, et une prose comprimée ne se vérifie pas sans rejouer ces usages ; le bloc grossirait encore à la prochaine consigne.
 - **Mettre ces textes dans le plugin, hors du projet** : les skills de Matt ne les liraient pas, et le chemin du plugin dans son cache diffère d'un harnais à l'autre.
-- **Garder la ligne `Models` dans le bloc** : `docs/agents/models.md` est une déclaration, que la mise en place ne met jamais à jour ; sa règle ne pouvait aller que dans un fichier de `docs/agents/` à elle, ou rester dans le bloc pour 2 Ko de plus.
+- **Garder la ligne `Models` dans le bloc** : `docs/agents/models.md` est une déclaration, dont la mise en place ne modifie jamais les lignes présentes ; sa règle ne pouvait aller que dans un fichier de `docs/agents/` à elle, ou rester dans le bloc pour 2 Ko de plus.
 
 ## Consequences
 
