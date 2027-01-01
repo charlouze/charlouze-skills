@@ -39,6 +39,18 @@ _Avoid_ : story, US
 Un ticket parent qui regroupe des tickets hors de toute spec de changement, sur un seul thème que l'humain testera, et que `/implement` livre dans une seule PR.
 _Avoid_ : groupe, paquet
 
+**Feuille de route** (*Roadmap*) :
+Le pense-bête d'un projet : une issue toujours ouverte qui dit son objectif et les issues qui y mènent, dans l'ordre.
+_Avoid_ : classement, file
+
+**Objectif** (*Objective*) :
+Ce que le projet cherche à atteindre ensuite, convenu avec l'humain, et à quoi on le voit atteint.
+_Avoid_ : cap, vision
+
+**Chemin** (*Path*) :
+Les issues de la feuille de route qui mènent à l'objectif, dans l'ordre, chacune avec sa raison et ce qu'elle attend.
+_Avoid_ : classement
+
 **Écart** (*Delta*) :
 Ce qu'une spec de changement change à la spec fonctionnelle et au glossaire d'un contexte, ou à la carte des contextes, sous forme de blocs.
 _Avoid_ : delta de spec
