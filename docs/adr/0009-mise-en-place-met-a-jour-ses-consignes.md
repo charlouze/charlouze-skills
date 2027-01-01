@@ -14,4 +14,4 @@ La mise en place ne garde plus pour l'humain tout ce qui est présent : une cons
 - La mise en place a besoin de l'historique du plugin dès qu'un projet a des consignes : sans lui, elle abandonne. Une première installation ne le demande pas.
 - `Setup version` n'avance qu'avec le oui de l'humain aux changements du plugin. Une consigne qu'il garde diffère alors de la nouvelle référence, et ne revient en question que quand le plugin la change de nouveau : son choix est retenu sans rien stocker de plus.
 - Le bloc `CLAUDE.md` n'a plus à garder une section sous son titre pour atteindre les projets installés : une section renommée est retirée et la nouvelle ajoutée.
-- Les déclarations, la langue, `run.md` et `models.md` restent le choix du projet. `grids.md` suit le défaut tant qu'il lui est identique.
+- Les déclarations, la langue, `run.md` et `models.md` restent le choix du projet. La mise en place propose seulement d'ajouter à `models.md` la ligne d'un rôle qui n'y est pas. `grids.md` suit le défaut tant qu'il lui est identique.
