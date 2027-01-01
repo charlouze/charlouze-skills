@@ -1,6 +1,6 @@
 # Wayfinder
 
-These instructions complete `/wayfinder`. Its modes, its map and its decision tickets hold; this file adds a ticket for each change spec the map leads to.
+These instructions complete `/wayfinder`. Its modes, its map and its decision tickets hold; this file adds a ticket for each change spec the map leads to, and the closing of the map once it is done.
 
 ## The change specs of the map
 
@@ -19,11 +19,9 @@ Create, attach and block them by the operations of `docs/agents/issue-tracker.md
 
 A change spec, planned or written, is no decision. The **frontier** is made of the children that carry a `wayfinder:<type>` label: add that filter to the frontier query. `/wayfinder` neither claims nor resolves one. When the human names a planned one, leave it as it is and give them the command that takes it: `/to-spec <ticket>`, after `/grill-with-docs <ticket>` when it still has something to settle.
 
-The map is done when no decision ticket is open and no fog remains, even with change specs, planned or written, still open.
-
 ## Closing an issue
 
-Every issue `/wayfinder` closes takes its reason from the `## Closing reasons` section of `docs/agents/triage-labels.md`: a resolved decision ticket closes as completed, one ruled out of scope as not planned.
+Every issue `/wayfinder` closes takes its reason from the `## Closing reasons` section of `docs/agents/triage-labels.md`: a resolved decision ticket and a done map close as completed, a ticket ruled out of scope as not planned.
 
 ## After each decision
 
@@ -33,3 +31,13 @@ When you record a resolution, or rule a ticket out of scope, hold that decision 
 - **It touches a written change spec**: leave its text as it is, comment on its ticket what the decision changes, with the link to the decision, and say so in one line of your last message.
 
 Done when every planned change spec matches the split and the waits as they now stand, and every written one the decision touches has its comment.
+
+## Closing the map
+
+The map is **done** when no decision ticket is open and no fog remains, even with change specs, planned or written, still open. Check it after each decision, once its change specs are up to date, and when the human gives you a map to work through. Read the map and its children again for that check: another session may have changed them. When the map is done, in the same session:
+
+1. Check that each change spec the map leads to, by its **Destination** and its decisions, has its ticket, planned or written, and create the missing ones.
+2. Close the map, unless another session already has, with a comment that lists its change specs, each with its link, or says that it leads to none.
+3. Call the Skill tool with `roadmap`, giving it the map.
+
+Done when every change spec of the map has its ticket, the map is closed, and `/roadmap` has started.

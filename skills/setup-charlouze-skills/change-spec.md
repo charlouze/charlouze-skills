@@ -19,7 +19,7 @@ Before you explore:
 
 ### From a planned change spec
 
-An origin ticket whose parent is a `/wayfinder` map, labelled `wayfinder:map`, is a **planned change spec**, as `The change specs of the map` in `docs/agents/wayfinder.md` defines it: read that section, which also says when each of its waits is over. One can be written while the map goes on. Add to the two steps above:
+An origin ticket whose parent is a `/wayfinder` map, labelled `wayfinder:map`, is a **planned change spec**, as `The change specs of the map` in `docs/agents/wayfinder.md` defines it: read that section, which also says when each of its waits is over. One can be written while the map goes on, and in the same way once it is closed. Add to the two steps above:
 
 1. **Read** its map with the decisions it lists, and the resolution of each ticket that blocked it. With the ticket and its comments, they stand for the conversation `/to-spec` starts from.
 2. **Check** that no blocker is still open, and that no wait its body gives remains. Otherwise tell the human and ask, as for a written change spec.
