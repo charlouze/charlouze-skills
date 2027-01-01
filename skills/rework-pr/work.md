@@ -69,7 +69,7 @@ Done when the tests are green, every remark of the review is corrected or justif
 
 ## Running short of context
 
-Finish the element under way, commit, and hand back: the tops noted so far, `<uncorrected>`, the response and answer of each element done, those left, and your points of attention so far.
+Finish the element under way, commit, and hand back: the tops noted so far, `<uncorrected>`, the response and answer of each element done, those left, your points of attention so far, and the lines `docs/agents/subagent-models.md` asks for, about the subagents you launched.
 
 ## Report
 
@@ -84,5 +84,6 @@ Write it whole, once the work is done, then hand back its path and one line on t
 - **The evidence**: what you checked in the agent check, and the method, or "none".
 - **The manual checks**: only what the agent check leaves to the human, each naming its ticket and ending with its reason, or "none"; in a project without `docs/agents/agent-check.md`, what neither the tests nor the review prove.
 - **The manual checks of the PR body** whose behaviour the rework replaced.
+- **The subagents' models**: the lines `docs/agents/subagent-models.md` asks for, about the subagents you launched, those an earlier subagent handed back included, or "none".
 - **The way to run the product**, when the project says nothing of it and you had to find it.
 - **The defects foreign to the PR**, each with what the *Drift* section of `docs/agents/triage-labels.md` asks of its issue.
