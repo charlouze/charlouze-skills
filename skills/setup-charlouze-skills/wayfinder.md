@@ -21,11 +21,15 @@ A change spec, planned or written, is no decision. The **frontier** is made of t
 
 The map is done when no decision ticket is open and no fog remains, even with change specs, planned or written, still open.
 
+## Closing an issue
+
+Every issue `/wayfinder` closes takes its reason from the `## Closing reasons` section of `docs/agents/triage-labels.md`: a resolved decision ticket closes as completed, one ruled out of scope as not planned.
+
 ## After each decision
 
 When you record a resolution, or rule a ticket out of scope, hold that decision against every change spec of the map, planned or written:
 
-- **It changes the split, or what a change spec waits for**: bring the planned ones up to date, title, body and blockers; create the missing ones; close each one that no longer has a purpose, with a comment saying why. A decision ticket you add in this session blocks each planned change spec that waits for it.
+- **It changes the split, or what a change spec waits for**: bring the planned ones up to date, title, body and blockers; create the missing ones; close each one that no longer has a purpose as not planned, or as a duplicate of the change spec that takes it over, with a comment saying why. A decision ticket you add in this session blocks each planned change spec that waits for it.
 - **It touches a written change spec**: leave its text as it is, comment on its ticket what the decision changes, with the link to the decision, and say so in one line of your last message.
 
 Done when every planned change spec matches the split and the waits as they now stand, and every written one the decision touches has its comment.

@@ -153,7 +153,7 @@ The PR carries, without code: each context's functional spec and glossary, their
    - *Boundary*: per context, what it covers, what it leaves to whom, its subdomain and its relationships, as the human settled them;
    - *Documents used*: each document, its date and its settled fate, kept or deleted in this PR; or that no document existed;
    - *Audit coverage*: the sections audited, those not audited, and the audit issues. It stands in for *Manual checks*, which the adoption PR does not have;
-   - *Drifts*: the issues created, by kind (violation, gap of intention, gap without category), with the reminder that closing the PR without merging it means closing these issues too, since nothing runs when a PR closes;
+   - *Drifts*: the issues created, by kind (violation, gap of intention, gap without category), with the reminder that closing the PR without merging it means closing these issues too, as not planned, since nothing runs when a PR closes;
    - `Closes #<n>` for each open "Adopt <context>" issue of an adopted context, and each issue the human named at launch.
 7. **The points of attention**, those of the ledger and those of the diff in one ranking, as the **Points of attention** clause of `docs/agents/ticket-work.md` defines and posts them: those it puts in the body go in a *Points of attention* section, titled in the documents language.
 

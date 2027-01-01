@@ -1,6 +1,6 @@
 # Matt's files
 
-`/setup-matt-pocock-skills` writes `docs/agents/domain.md`, `docs/agents/triage-labels.md` and the `### Domain docs` line of the `## Agent skills` block. This setup completes them so that Matt's `domain-modeling` and `triage` follow the plugin's rules: it appends tagged sections, and rewrites Matt's layout into the plugin's multi-context one, its only rewrite of Matt's text. A rerun of Matt's setup restores his templates and drops all of it; a rerun of this setup plans it again.
+`/setup-matt-pocock-skills` writes `docs/agents/domain.md`, `docs/agents/triage-labels.md` and the `### Domain docs` line of the `## Agent skills` block. This setup completes them so that Matt's `domain-modeling`, `triage` and `wayfinder` follow the plugin's rules: it appends tagged sections, and rewrites Matt's layout into the plugin's multi-context one, its only rewrite of Matt's text. A rerun of Matt's setup restores his templates and drops all of it; a rerun of this setup plans it again.
 
 A **tagged section** is a `##` section whose first non-blank line after the heading is `<!-- charlouze-skills -->`. It runs to the next `#` or `##` heading outside a code fence, or to the end of the file.
 
@@ -15,6 +15,7 @@ The table below says which file each section below goes to. The classification s
 | `docs/agents/domain.md` | Append [Context map](#context-map) at the end of the file, after the glossary format | it has a tagged `## Context map` section |
 | `docs/agents/triage-labels.md` | Append [Drift](#drift) at the end of the file | it has a tagged `## Drift` section |
 | `docs/agents/triage-labels.md` | Append [Kinds](#kinds) at the end of the file, after the drift | it has a tagged `## Kinds` section |
+| `docs/agents/triage-labels.md` | Append [Closing reasons](#closing-reasons) at the end of the file, after the kinds | it has a tagged `## Closing reasons` section |
 | The instructions file, or the file holding `## Agent skills` when it does not | Replace the line under `### Domain docs` with [Domain docs line](#domain-docs-line) | that line names `docs/contexts/` |
 
 - **The layout is the one rewrite.** Matt's `## File structure` section and `### Domain docs` line are his template, not a value the human set: rewrite them whenever their row is not done. The `File structure` entry with the action `add` takes this rule, instead of being inserted after its line `after`; the `### Domain docs` line has no entry and plans by its row.
@@ -141,6 +142,22 @@ These labels mark a parent ticket, beside its state and its category. Unlike the
 - **`lot`**: a parent ticket that groups tickets outside any change spec, on a single theme, made by the triage and delivered in a single pull request by `/implement`. Its body is the only interface between the triage that writes it and `/implement` that reads it. It gives what the lot is for, its target when it has one (a measure, a behaviour to feel), what it waits for when it must not start yet, then its sub-tickets as a numbered list in delivery order, one line per sub-ticket, `<n>. #<ticket> <title>`, followed by the reason for that order. A ticket it waits for is also its native blocker, only for the issue tracker to show the wait.
 
 A sub-ticket of a change spec or of a lot carries none of these labels. A change spec may itself be a sub-ticket, of a `/wayfinder` map.
+```
+
+## Closing reasons
+
+```markdown
+## Closing reasons
+
+<!-- charlouze-skills -->
+
+Every issue closes with the reason that says what became of it, one of three. What waits for the issue reads it: an abandoned issue closed as completed would pass for delivered.
+
+- **Completed**: it is done: delivered, decided, or already in the code. On GitHub, `--reason completed`, which is also what a close without a reason and a merged pull request's `Closes #<issue>` record.
+- **Not planned**: it closes without being done, rejected or left without a purpose, such as a planned change spec its map drops. On GitHub, `--reason "not planned"`.
+- **Duplicate**: another issue carries it, and the closing names that one. On GitHub, `--duplicate-of <other issue>`, which records the `duplicate` reason.
+
+On an issue tracker that has no such reason, the closing comment says the reason, and links the other issue of a duplicate.
 ```
 
 ## Domain docs line

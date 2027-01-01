@@ -738,6 +738,30 @@ TRIAGE=docs/agents/triage-labels.md
     "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.file, .name, .state, .action, .after]]')" "entries"
 }
 
+@test "a rerun on a project set up before the closing reasons adds their section, after Kinds, without a question" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Before the closing reasons" "$TRIAGE|Kinds|Kinds one.")
+  # La vraie consigne : sa ligne de table et sa section sont ce que lit le script.
+  cp "$BATS_TEST_DIRNAME/../matt-files.md" "$PLUGIN/$MATT"
+  git -C "$PLUGIN" commit --quiet -am "Closing reasons"
+  publish
+  v1_in_project "$v1"
+  tagged "Kinds" "Kinds one." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # triage-labels.md : 7 ## Kinds, 11 Kinds one.
+  assert_eq '["docs/agents/triage-labels.md","tagged","missing","add",11]' \
+    "$(entry "Closing reasons" '[.file, .kind, .state, .action, .after]')" "section absent"
+  assert_eq 0 "$(out '[.entries[] | select(.action == "ask")] | length')" "no question"
+
+  { tagged "Kinds" "Kinds one."; echo; entry "Closing reasons" .texts.plugin | jq -r .; } | matt_in_project "$TRIAGE"
+  project_commit "Rerun the setup"
+  classify
+  assert_eq '["current","none"]' "$(entry "Closing reasons" '[.state, .action]')" "section written as the plugin gives it"
+}
+
 # --- Les fichiers de consignes entiers -----------------------------------------
 
 CHANGE_SPEC_FILE=docs/agents/change-spec.md
