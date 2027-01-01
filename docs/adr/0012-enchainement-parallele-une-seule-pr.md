@@ -12,7 +12,7 @@ Un enchaînement livre ses tickets dans une seule PR, portée par une branche d'
 
 - L'enchaînement passe d'un bloc : un ticket à corriger retient les autres, sauf si l'humain demande de le sortir.
 - L'ordre des commits est l'ordre d'arrivée des tickets. Il reste topologique, puisqu'un ticket ne démarre qu'une fois ses bloqueurs poussés.
-- Un conflit au rebase oblige à relancer les tests et la revue du ticket, et l'agent vérifie de nouveau les points que le conflit touche. Sans conflit, seuls les tests sont relancés.
+- Un conflit au rebase oblige à relancer les tests, à faire relire par un seul sous-agent ce que le conflit a changé, et à vérifier de nouveau les points qu'il touche. La revue du ticket n'est pas refaite : le reste de ses commits a déjà été relu. Sans conflit, seuls les tests sont relancés.
 - Un ticket arrêté ne retient pas les autres : son travail partiel reste sur une branche à lui, hors de la PR.
 - Un défaut trouvé dans un ticket déjà poussé se corrige aussitôt par un `fixup!`, d'un seul implémenteur que l'orchestrateur désigne, sans attendre la fin.
 - Le nombre d'implémenteurs en même temps n'est pas réglé : c'est la frontière du graphe de tickets.

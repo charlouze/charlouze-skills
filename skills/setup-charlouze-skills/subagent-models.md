@@ -5,7 +5,7 @@ The model and effort of four subagent roles, declared in `docs/agents/models.md`
 The roles, a closed list:
 
 - `Implementer`: each implementer of a run and each run fixer, a fresh one that takes over included, under `/implement-spec` as in a run of `/implement`. A resumed implementer keeps its model.
-- `Review`: the Standards and Spec axes of every `code-review`, whichever agent launches them, and the design survey of a run, which takes stock of choices without judging them and is no review.
+- `Review`: the Standards and Spec axes of every `code-review`, whichever agent launches them, the reviewer an implementer launches after a rebase with conflicts, and the design survey of a run, which takes stock of choices without judging them and is no review.
 - `Grid review`: each grid subagent that `grid-review` launches, at every hook point.
 - `Run exploration`: the optional exploration subagent of `/implement-spec`, launched with a subagent type that can write files, since it saves its notes.
 
