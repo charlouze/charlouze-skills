@@ -28,6 +28,9 @@ _Avoid_ : spec (seul), spec vivante, PRD
 La description d'un changement à venir, telle que la produit `/to-spec`, parente de ses tickets. Elle cesse de servir une fois le changement livré.
 _Avoid_ : spec (seul), PRD ; à ne pas confondre avec un lot, l'autre ticket parent
 
+**Spec de changement prévue** (*Planned change spec*) :
+Le sous-ticket d'une carte `/wayfinder` qui tient la place d'une spec de changement à écrire. `/to-spec` l'écrit dans ce même ticket, qui devient alors la spec de changement.
+
 **Ticket** (*Ticket*) :
 Une issue qu'un agent peut prendre et que ferme la PR qui la livre : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit, les ADR qu'elle écrit et les choix validés qu'elle applique, ou une issue isolée, comme une dérive.
 _Avoid_ : story, US
