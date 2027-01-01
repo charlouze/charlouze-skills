@@ -142,7 +142,7 @@ Le verdict d'une vérification manuelle à refaire à la revue guidée suivante.
 _Avoid_ : en suspens (reposé dans la même revue), sautée
 
 **Revue guidée** (*Guided review*) :
-La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une PR, en une phase de lecture puis une phase de vérification, et dont l'agent poste les verdicts sous le nom de l'humain, en une seule review.
+La passe de revue que l'humain mène en session avec l'agent sur les éléments d'une PR, en une phase de lecture puis une phase de vérification, et dont l'agent poste les verdicts sous le nom de l'humain, en une seule review, et qui fusionne la PR quand cette review l'approuve.
 _Avoid_ : walkthrough, débrief
 
 **Élément** (*Review item*) :
