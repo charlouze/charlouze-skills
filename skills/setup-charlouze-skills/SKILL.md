@@ -66,7 +66,7 @@ Then read each file below and plan its change by it, in this order.
 - [grids-file.md](grids-file.md): the project's declaration of its grids, `docs/agents/grids.md`.
 - [instruction-files.md](instruction-files.md): the instructions that are a whole file of `docs/agents/`.
 - [run-file.md](run-file.md): the project's reserved zones, `docs/agents/run.md`.
-- [models-file.md](models-file.md): the model and effort of the project's grid and exploration subagents, `docs/agents/models.md`.
+- [models-file.md](models-file.md): the model and effort of the project's subagent roles, `docs/agents/models.md`.
 - [github-settings.md](github-settings.md): the repository settings the git history policy needs, on GitHub.
 - [competing-flows.md](competing-flows.md): a removal or a rewording for each instruction of `CLAUDE.md` or `AGENTS.md` that contradicts the flow.
 

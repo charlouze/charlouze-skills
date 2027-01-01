@@ -122,6 +122,7 @@ End on this recap, in your final message only, with no report comment on GitHub:
 - each ticket taken out, why, the link to its branch, and the command that relaunches it: `/implement-spec <change spec>`, `/implement <lot>`, or `/implement <ticket>` for a ticket of neither;
 - on an adoption PR, its drift issues updated, closed and opened, with their links, and the effects not applied;
 - the issues opened for foreign defects, with their links;
+- the lines `docs/agents/subagent-models.md` asks for, about the subagents that the rework's subagent launched, as it gave them;
 - the way to run the product, when the subagent had to find it: the text you propose to add to the project's `AGENTS.md`, for the human to decide;
 - the elements that wait for the next rework, with their links;
 - when the review was not requested again, why;
