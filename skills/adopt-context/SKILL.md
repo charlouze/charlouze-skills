@@ -107,7 +107,7 @@ Done when every section has its subagent's report, every rule, lead and behaviou
 
 ### 6. Put the series to the human
 
-One series per section, in the grilling format: numbered questions, each with your recommendation. A series holds, for its section:
+One series per section, in the form `docs/agents/question-rounds.md` gives. A series holds, for its section:
 
 - each behaviour no document describes, stated as the rule it would serve;
 - each term with no faithful name in the code: the human keeps the code's name, or gives the one that holds, and the code then becomes a violation;
