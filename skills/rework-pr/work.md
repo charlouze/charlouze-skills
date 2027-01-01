@@ -50,7 +50,7 @@ Note the current top: `<uncorrected>`. Then commit each correction as a `fixup!`
 **Drift effects.** On an adoption PR, a task that changes a rule of the functional spec changes the drifts the spec defines: read the drift issues you were given (`gh issue view <n>`) and the code the rule describes, and work out each effect:
 
 - **update**: the issue that targets this rule's section still has a drift, but no longer the one it says; give its new body;
-- **close**: the issue has no drift left under the rule as it now stands; give the reason;
+- **close**: the issue has no drift left under the rule as it now stands; say why;
 - **open**: the rule as it now stands makes a new drift; give its title, body and labels, as the *Drift* section of `docs/agents/triage-labels.md` asks, its body also citing this PR by its full URL, which the session's search looks for, and naming the spec section it targets.
 
 **Reserved zone.** In a worktree, when you need to touch a path that matches a reserved glob, commit your work and hand back before touching it, saying which path. In the main repository, changes that are not yours are the human's: neither commit nor discard them, and name them when you hand back, for the session that launched you to set aside.

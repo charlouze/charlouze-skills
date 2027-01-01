@@ -31,6 +31,10 @@ _Avoid_ : spec (seul), PRD ; à ne pas confondre avec un lot, l'autre ticket par
 **Spec de changement prévue** (*Planned change spec*) :
 Le sous-ticket d'une carte `/wayfinder` qui tient la place d'une spec de changement à écrire. `/to-spec` l'écrit dans ce même ticket, qui devient alors la spec de changement.
 
+**Ticket d'origine** (*Origin ticket*) :
+Un ticket dont est parti le travail d'une spec de changement. `/to-spec` écrit la spec de changement dans le premier, et ferme comme doublons les autres du même sujet.
+_Avoid_ : ticket source, ticket de départ
+
 **Ticket** (*Ticket*) :
 Une issue qu'un agent peut prendre et que ferme la PR qui la livre : une tranche d'une spec de changement, telle que la produit `/to-tickets`, qui nomme les blocs de l'écart qu'elle transcrit, les ADR qu'elle écrit et les choix validés qu'elle applique, ou une issue isolée, comme une dérive.
 _Avoid_ : story, US
@@ -38,6 +42,18 @@ _Avoid_ : story, US
 **Lot** (*Lot*) :
 Un ticket parent qui regroupe des tickets hors de toute spec de changement, sur un seul thème que l'humain testera, et que `/implement` livre dans une seule PR.
 _Avoid_ : groupe, paquet
+
+**Feuille de route** (*Roadmap*) :
+Le pense-bête d'un projet : une issue toujours ouverte qui dit son objectif et les issues qui y mènent, dans l'ordre.
+_Avoid_ : classement, file
+
+**Objectif** (*Objective*) :
+Ce que le projet cherche à atteindre ensuite, convenu avec l'humain, et à quoi on le voit atteint.
+_Avoid_ : cap, vision
+
+**Chemin** (*Path*) :
+Les issues de la feuille de route qui mènent à l'objectif, dans l'ordre, chacune avec sa raison et ce qu'elle attend.
+_Avoid_ : classement
 
 **Écart** (*Delta*) :
 Ce qu'une spec de changement change à la spec fonctionnelle et au glossaire d'un contexte, ou à la carte des contextes, sous forme de blocs.

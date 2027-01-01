@@ -738,6 +738,30 @@ TRIAGE=docs/agents/triage-labels.md
     "$(out '[.entries[] | select(.file != "CLAUDE.md") | [.file, .name, .state, .action, .after]]')" "entries"
 }
 
+@test "a rerun on a project set up before the closing reasons adds their section, after Kinds, without a question" {
+  plugin_version "Block" <<<"$V1_BLOCK" >/dev/null
+  v1=$(matt_version "Before the closing reasons" "$TRIAGE|Kinds|Kinds one.")
+  # La vraie consigne : sa ligne de table et sa section sont ce que lit le script.
+  cp "$BATS_TEST_DIRNAME/../matt-files.md" "$PLUGIN/$MATT"
+  git -C "$PLUGIN" commit --quiet -am "Closing reasons"
+  publish
+  v1_in_project "$v1"
+  tagged "Kinds" "Kinds one." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_eq 0 "$status" "status"
+  # triage-labels.md : 7 ## Kinds, 11 Kinds one.
+  assert_eq '["docs/agents/triage-labels.md","tagged","missing","add",11]' \
+    "$(entry "Closing reasons" '[.file, .kind, .state, .action, .after]')" "section absent"
+  assert_eq 0 "$(out '[.entries[] | select(.action == "ask")] | length')" "no question"
+
+  { tagged "Kinds" "Kinds one."; echo; entry "Closing reasons" .texts.plugin | jq -r .; } | matt_in_project "$TRIAGE"
+  project_commit "Rerun the setup"
+  classify
+  assert_eq '["current","none"]' "$(entry "Closing reasons" '[.state, .action]')" "section written as the plugin gives it"
+}
+
 # --- Les fichiers de consignes entiers -----------------------------------------
 
 CHANGE_SPEC_FILE=docs/agents/change-spec.md
@@ -770,6 +794,25 @@ file_in_project() { # fichier texte
 # Un champ de l'entrée d'un fichier entier.
 file_entry() { # fichier filtre
   out --arg file "$1" "[.entries[] | select(.file == \$file)] | if length == 1 then .[0] | $2 else \"\(length) entries\" end"
+}
+
+# Le classement en cours ajoute une consigne neuve sans question : son fichier,
+# et sa ligne du bloc, après Grids.
+assert_line_and_file_added() { # libellé fichier ligne
+  assert_eq 0 "$status" "status"
+  assert_eq '["missing","add"]' "$(file_entry "$2" '[.state, .action]')" "file absent"
+  assert_eq '["missing","add","'"$3"'"]' "$(entry "$1" '[.state, .action, .texts.plugin]')" "new line"
+  assert_eq "$(entry Grids '.range.end')" "$(entry "$1" .after)" "placed after Grids"
+  assert_eq 0 "$(out '[.entries[] | select(.action == "ask")] | length')" "no question"
+}
+
+# Le fichier ajouté au projet avec le texte du plugin, un nouveau classement le dit à jour.
+assert_file_current_once_added() { # fichier texte
+  file_in_project "$1" "$2"
+  project_commit "Add the file"
+  classify
+  assert_eq 0 "$status" "status"
+  assert_eq '["current","none"]' "$(file_entry "$1" '[.state, .action]')" "file identical to the plugin's"
 }
 
 @test "a whole file identical to an old version of the plugin is stale, from that version; one equal to the plugin is current" {
@@ -995,16 +1038,9 @@ Question rounds: follow the file.}" >/dev/null
   v1_in_project "$v1"
 
   classify
-  assert_eq 0 "$status" "status"
-  assert_eq '["missing","add"]' "$(file_entry docs/agents/question-rounds.md '[.state, .action]')" "file absent"
-  assert_eq '["missing","add","Question rounds: follow the file."]' "$(entry 'Question rounds' '[.state, .action, .texts.plugin]')" "new line"
-  assert_eq "$(entry Grids '.range.end')" "$(entry 'Question rounds' .after)" "placed after Grids"
+  assert_line_and_file_added "Question rounds" docs/agents/question-rounds.md "Question rounds: follow the file."
 
-  file_in_project docs/agents/question-rounds.md "Frozen questions."
-  project_commit "Add the file"
-  classify
-  assert_eq 0 "$status" "status"
-  assert_eq '["current","none"]' "$(file_entry docs/agents/question-rounds.md '[.state, .action]')" "file identical to the plugin's"
+  assert_file_current_once_added docs/agents/question-rounds.md "Frozen questions."
 }
 
 @test "a rerun on a project set up before the block lost its Grids and Run lines removes them when untouched, without a question" {
@@ -1082,16 +1118,9 @@ Agent check: follow the file.}" >/dev/null
   v1_in_project "$v1"
 
   classify
-  assert_eq 0 "$status" "status"
-  assert_eq '["missing","add"]' "$(file_entry docs/agents/agent-check.md '[.state, .action]')" "file absent"
-  assert_eq '["missing","add","Agent check: follow the file."]' "$(entry 'Agent check' '[.state, .action, .texts.plugin]')" "new line"
-  assert_eq "$(entry Grids '.range.end')" "$(entry 'Agent check' .after)" "placed after Grids"
+  assert_line_and_file_added "Agent check" docs/agents/agent-check.md "Agent check: follow the file."
 
-  file_in_project docs/agents/agent-check.md "Run the product."
-  project_commit "Add the file"
-  classify
-  assert_eq 0 "$status" "status"
-  assert_eq '["current","none"]' "$(file_entry docs/agents/agent-check.md '[.state, .action]')" "file identical to the plugin's"
+  assert_file_current_once_added docs/agents/agent-check.md "Run the product."
 }
 
 @test "a rerun on a project set up before the design choices adds their file, without a question, and no line" {
@@ -1110,6 +1139,26 @@ Agent check: follow the file.}" >/dev/null
   classify
   assert_eq 0 "$status" "status"
   assert_eq '["current","none"]' "$(file_entry docs/agents/design-choices.md '[.state, .action]')" "file identical to the plugin's"
+}
+
+@test "a rerun on a project set up before the roadmap adds its file, its line, after Grids, and the closing reasons, without a question" {
+  v1=$(plugin_version "No roadmap" <<<"$V1_BLOCK")
+  matt_version "Kinds" "$TRIAGE|Kinds|Kinds one." >/dev/null
+  plugin_version "Roadmap line" <<<"${V1_BLOCK/Grids: one./Grids: one.
+
+Roadmap: follow the file.}" >/dev/null
+  matt_version "Closing reasons" "$TRIAGE|Kinds|Kinds one." "$TRIAGE|Closing reasons|Three reasons." >/dev/null
+  files_version "Roadmap file" "roadmap.md|Objective, then path." >/dev/null
+  publish
+  v1_in_project "$v1"
+  tagged "Kinds" "Kinds one." | matt_in_project "$TRIAGE"
+  project_commit "Set up Matt's files"
+
+  classify
+  assert_line_and_file_added "Roadmap" docs/agents/roadmap.md "Roadmap: follow the file."
+  assert_eq '["missing","add"]' "$(entry 'Closing reasons' '[.state, .action]')" "new tagged section"
+
+  assert_file_current_once_added docs/agents/roadmap.md "Objective, then path."
 }
 
 # --- Le placement de la section de Matt et du bloc du plugin ----------------------------------------------------
