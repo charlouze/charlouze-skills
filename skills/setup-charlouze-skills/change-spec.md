@@ -1,8 +1,17 @@
 # Change spec
 
-These instructions complete `/to-spec`. Its steps and its template hold; this file adds four sections, `Contexts`, `Spec delta`, `ADRs` and `Risks`, a `Validated choices` subsection, a flag by exception, the grids, and the human's review of the blocks, the ADRs and the design choices before publishing. Section headings stay in English, like the template's.
+These instructions complete `/to-spec`. Its steps and its template hold; this file adds a start from a ticket of a `/wayfinder` map, four sections, `Contexts`, `Spec delta`, `ADRs` and `Risks`, a `Validated choices` subsection, a flag by exception, the grids, and the human's review of the blocks, the ADRs and the design choices before publishing. Section headings stay in English, like the template's.
 
 Take up the terms and the ADRs a grilling settled: reread the list a grilling ticket of `/wayfinder` carries in the comment that resolves it, even in another session; after any other grilling, take up the list from the conversation. The terms become blocks of the `Spec delta`, on the glossary of their context; the ADRs go to the `ADRs` section.
+
+## From a planned change spec
+
+When the human gives you a ticket (`/to-spec <ticket>`) whose parent is a `/wayfinder` map, labelled `wayfinder:map`, read `The change specs of the map` in `docs/agents/wayfinder.md`: it defines the **planned change spec**, and when each of its waits is over. One can be written while the map goes on.
+
+1. **Read** the ticket and its comments, its map with the decisions it lists, and the resolution of each ticket that blocked it. They stand for the conversation `/to-spec` starts from, together with this session's own when a grilling has just completed the ticket.
+2. **Check that it can start.** When a blocker is still open, a wait its body gives is not over, or the ticket is already a written change spec, tell the human which, and ask whether to go on. Write nothing before the answer.
+
+Every step below holds, and `Before publishing` says how to publish in that ticket.
 
 ## Contexts
 
@@ -75,3 +84,4 @@ A **flag** keeps a delivered but incomplete behaviour out of the users' reach un
    - **The design choices**: show each choice of `Validated choices` in full, with its number, or the subsection's `none` and the reason. Two kinds take one line, with their source: a choice an answer of the human settled during the grilling, as long as its text still says what that answer settled, and a choice an ADR covers whole.
    - **What validates a choice**: an agreement on the whole validates every choice the human does not contest. An answer that speaks only of some choices validates none of the others: ask about them. A choice that an answer adds or changes is validated once shown as it now stands and accepted.
 3. **Publish**, as `/to-spec` says, with the `change-spec` label (`docs/agents/triage-labels.md`, `## Kinds`), which you create on the issue tracker when it is missing.
+   - **From a ticket of a map**, publish in that ticket instead of creating an issue. First reread the ticket, its blockers and its map, which other sessions may have changed since: when a decision changes the draft, correct it and take the steps above again on what changed. Then rewrite its title and its body, and put the `change-spec` label and the `ready-for-agent` role's in place of the `ready-for-human` role's. It stays a child of its map: keep the line of its body that says so when the issue tracker has no sub-issues.

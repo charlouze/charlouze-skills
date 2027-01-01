@@ -11,6 +11,7 @@ source "$BATS_TEST_DIRNAME/../../../scripts/fake-gh/helpers.bash"
 
 setup() {
   SCRIPT="$BATS_TEST_DIRNAME/guided-review.sh"
+  HEAD_COMMIT=1111111111111111111111111111111111111111
   fake_gh_setup
 }
 
@@ -20,9 +21,9 @@ pr() { # numéro tête base
   world '.prs += [{
     number: $n, id: ("PR_" + ($n | tostring)), state: "OPEN", isDraft: false,
     title: ("Title of " + $head), author: {login: "app/charlouze-dev-agent"},
-    headRefName: $head, baseRefName: $base, reviewDecision: "", latestReviews: [],
+    headRefName: $head, baseRefName: $base, headRefOid: $commit, reviewDecision: "", latestReviews: [],
     body: "", threads: [], reviews: [], comments: []
-  }]' --argjson n "$1" --arg head "$2" --arg base "$3"
+  }]' --argjson n "$1" --arg head "$2" --arg base "$3" --arg commit "$HEAD_COMMIT"
 }
 
 # Lance le script par `run` : sa sortie va dans $output, son code dans $status.
@@ -503,9 +504,109 @@ submit() { guided submit "$1" "$BATS_TEST_TMPDIR/submission.json"; }
   assert_eq '"- [x] Keep the cache"' "$(j '.prs[0].body' "$FAKE_GH_WORLD")" "body"
 }
 
+# Une PR approuvée, au commit approuvé, et les tickets qu'un point peut attendre.
+approved_pr() {
+  pr 1 work main
+  set_pr 1 '.reviewDecision = "APPROVED"'
+  world '.issues = [{number: 12, state: "OPEN"}, {number: 14, state: "CLOSED"}]'
+}
+
+merged() { posted 'select(.on == "merge")'; }
+
+# La fusion refusée, avec sa raison, sans que rien ne soit fusionné.
+assert_held() { # raison ticket…
+  local reason=$1
+  shift
+  guided merge 1 "$HEAD_COMMIT" "$@"
+  assert_eq 5 "$status" "status"
+  assert_eq "merge refused: $reason" "$output" "reason"
+  assert_eq "" "$(merged)" "merged"
+}
+
+@test "merge merges the approved commit, as a merge commit, under the human's identity" {
+  approved_pr
+  set_pr 1 '.ci = [{name: "test", bucket: "pass"}, {name: "deploy", bucket: "skipping"}]'
+
+  GH_TOKEN=agent-token GITHUB_TOKEN=agent-token guided merge 1 "$HEAD_COMMIT" 14
+  assert_eq 0 "$status" "status"
+  assert_eq '{"merged":true}' "$output" "output"
+  assert_eq '{"on":"merge","pr":1,"commit":"'"$HEAD_COMMIT"'","by":"human"}' "$(merged)" "merged"
+  assert_eq "" "$(cat "$FAKE_GH_TOKENS")" "tokens seen by gh"
+}
+
+@test "merge merges a PR without CI, and never as an identity that is not a user" {
+  approved_pr
+  FAKE_GH_USER_TYPE=Bot guided merge 1 "$HEAD_COMMIT"
+  assert_eq 4 "$status" "status as an app"
+  assert_eq "" "$(merged)" "merged as an app"
+
+  guided merge 1 "$HEAD_COMMIT"
+  assert_eq 0 "$status" "status"
+  assert_eq '{"merged":true}' "$output" "output"
+}
+
+@test "merge waits for a CI under way, then reads everything again" {
+  local case after reason
+  for case in \
+    '.ci[0].bucket = "pass"|' \
+    '.ci[0].bucket = "fail"|the CI failed: test' \
+    '.reviewDecision = "CHANGES_REQUESTED"|the PR is not approved: changes requested' \
+    ".headRefOid = \"new\"|the PR's last commit is no longer $HEAD_COMMIT"; do
+    after=${case%|*} reason=${case##*|}
+    echo '{"prs": []}' >"$FAKE_GH_WORLD"
+    : >"$FAKE_GH_LOG"
+    approved_pr
+    set_pr 1 '.ci = [{name: "test", bucket: "pending"}, {name: "lint", bucket: "pass"}]'
+    world '.prs[0].afterWatch = $after' --arg after "$after"
+
+    if [ -n "$reason" ]; then
+      assert_held "$reason"
+    else
+      guided merge 1 "$HEAD_COMMIT"
+      assert_eq 0 "$status" "status after $after"
+      assert_eq '{"merged":true}' "$output" "output after $after"
+    fi
+  done
+}
+
+@test "merge refuses with code 5 a CI that failed or was cancelled, even with a check under way" {
+  approved_pr
+  set_pr 1 '.ci = [{name: "test", bucket: "fail"}, {name: "lint", bucket: "cancel"}, {name: "slow", bucket: "pending"}]'
+  assert_held "the CI failed: lint, test"
+}
+
+@test "merge refuses with code 5 an awaited ticket still open, a PR not approved, and another last commit" {
+  approved_pr
+  assert_held "#12 is still open" 14 12
+  set_pr 1 '.reviewDecision = "REVIEW_REQUIRED"'
+  assert_held "the PR is not approved: none"
+  set_pr 1 '.headRefOid = "new"'
+  assert_held "the PR's last commit is no longer $HEAD_COMMIT"
+}
+
+@test "a failure of gh fails merge with code 1, merging nothing" {
+  approved_pr
+  set_pr 1 '.ci = [{name: "test", bucket: "pass"}]'
+  for failing in headRefOid reviewDecision "issue view" "pr checks" "pr merge"; do
+    export FAKE_GH_FAIL=$failing FAKE_GH_FAIL_CODE=5
+    guided merge 1 "$HEAD_COMMIT" 14
+    assert_eq 1 "$status" "status with $failing failing"
+    assert_eq "gh: simulated failure" "$output" "error with $failing failing"
+    assert_eq "" "$(merged)" "merged with $failing failing"
+  done
+}
+
+@test "merge says when GitHub took the merge without doing it yet" {
+  approved_pr
+  set_pr 1 '.mergeQueue = true'
+  guided merge 1 "$HEAD_COMMIT"
+  assert_eq 0 "$status" "status"
+  assert_eq '{"merged":false}' "$output" "output"
+}
+
 @test "a wrong usage fails with code 2" {
   pr 1 work main
-  for usage in "" "merge 1" "notes" "notes one" "notes 1 2" "submit 1" "submit one file" \
+  for usage in "" "merge 1" "merge one $HEAD_COMMIT" "merge 1 1111111" "merge 1 $HEAD_COMMIT '#12'" "notes" "notes one" "notes 1 2" "submit 1" "submit one file" \
     "submit 1 $BATS_TEST_TMPDIR/missing.json" "submit 1 file extra"; do
     eval "guided $usage"
     assert_eq 2 "$status" "status of \"$usage\""

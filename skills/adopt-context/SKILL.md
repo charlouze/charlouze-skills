@@ -161,4 +161,4 @@ Done when the PR's body holds every section, every issue of the ledger is open a
 
 ### 9. Report
 
-End on one message: the PR's link; the number of issues created by kind (violation, gap of intention, gap without category, audit); and what is left to the human: review the PR, then `/rework-pr <PR>` on their comments, and, once it is approved, the merge, its command, `gh pr merge <PR> --merge`, in a `bash` block of its own.
+End on one message: the PR's link; the number of issues created by kind (violation, gap of intention, gap without category, audit); and what is left to the human: review the PR, then `/rework-pr <PR>` on their comments, and, once it is approved, the merge, unless `/guided-review` has done it, its command, `gh pr merge <PR> --merge`, in a `bash` block of its own.

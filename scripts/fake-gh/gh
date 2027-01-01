@@ -4,7 +4,11 @@
 # partir d'un monde JSON préparé par le test, aux seules commandes que les scripts
 # lancent, et garde ce qu'on lui poste. Ni GitHub ni réseau.
 #
-#   FAKE_GH_WORLD      le monde : { "prs": [ … ] }, que les réponses modifient
+#   FAKE_GH_WORLD      le monde : { "prs": [ … ], "issues": [ … ] }, que les
+#                      réponses modifient. Une PR y porte aussi `headRefOid`, `state`,
+#                      `ci`, sa CI ({name, bucket}), et `afterWatch`, une mise à
+#                      jour jq de la PR, faite pendant que `pr checks --watch` attend ;
+#                      `mergeQueue` à true, sa fusion ne fait que la mettre en file
 #   FAKE_GH_LOG        une ligne JSON par réponse postée
 #   FAKE_GH_USER       l'auteur des réponses postées, et le login que donne
 #                      `api user` (défaut : human)
@@ -62,7 +66,7 @@ pr_view() { # numéro --json champs
   local out
   [ $# -eq 3 ] && [ "$2" = "--json" ] || fail "pr view: unexpected arguments: $*"
   out=$(j -c --argjson n "$1" --arg fields "$3" \
-    '.prs[] | select(.number == $n) | with_entries(select(.key as $k | $fields | split(",") | index($k)))' "$world")
+    '.prs[] | select(.number == $n) | .statusCheckRollup = (.ci // []) | with_entries(select(.key as $k | $fields | split(",") | index($k)))' "$world")
   [ -n "$out" ] || fail "no pull requests found for #$1"
   echo "$out"
 }
@@ -75,6 +79,44 @@ pr_edit() { # numéro --body corps
   update_world '(.prs[] | select(.number == $n) | .body) = $body' --argjson n "$1" --arg body "$body"
   j -nc --argjson n "$1" --arg body "$body" '{on: "body", pr: $n, body: $body}' >>"$log"
   echo "https://github.com/o/r/pull/$1"
+}
+
+# La CI d'une PR, comme le vrai `gh` : une PR sans CI est une erreur, code 1 ;
+# `--json` sort en 0 quel que soit l'état de la CI ; `--watch` attend sa fin, et
+# sort en 1 quand la CI a échoué.
+pr_checks() { # numéro (--json name,bucket | --watch --fail-fast)
+  local n=$1 pr after
+  pr=$(j -c --argjson n "$n" '.prs[] | select(.number == $n)' "$world")
+  [ "$(j '.ci // [] | length' <<<"$pr")" -gt 0 ] || fail "no checks reported on the '$(j -r .headRefName <<<"$pr")' branch"
+  shift
+  case $* in
+    "--json name,bucket") j -c .ci <<<"$pr" ;;
+    "--watch --fail-fast")
+      after=$(j -r '.afterWatch // "."' <<<"$pr")
+      update_world "(.prs[] | select(.number == \$n)) |= ($after)" --argjson n "$n"
+      if j -e --argjson n "$n" 'any(.prs[] | select(.number == $n) | .ci[]; .bucket == "fail")' "$world" >/dev/null; then
+        exit 1
+      fi
+      ;;
+    *) fail "pr checks: unexpected arguments: $*" ;;
+  esac
+}
+
+# Une PR fusionnée, ou mise en file, et gardée.
+pr_merge() { # numéro --merge --match-head-commit commit
+  [ $# -eq 4 ] && [ "$2 $3" = "--merge --match-head-commit" ] || fail "pr merge: unexpected arguments: $*"
+  [ "$(j -r --argjson n "$1" '.prs[] | select(.number == $n) | .headRefOid' "$world")" = "$4" ] \
+    || fail "Head branch was modified. Review and try the merge again."
+  update_world '(.prs[] | select(.number == $n)) |= (if .mergeQueue then . else .state = "MERGED" end)' --argjson n "$1"
+  j -nc --argjson n "$1" --arg commit "$4" --arg user "$user" '{on: "merge", pr: $n, commit: $commit, by: $user}' >>"$log"
+}
+
+issue_view() { # numéro --json state
+  local out
+  [ $# -eq 3 ] && [ "$2 $3" = "--json state" ] || fail "issue view: unexpected arguments: $*"
+  out=$(j -c --argjson n "$1" '.issues // [] | .[] | select(.number == $n) | {state}' "$world")
+  [ -n "$out" ] || fail "Could not resolve to an issue or pull request with the number of $1."
+  echo "$out"
 }
 
 # L'historique d'un dépôt, lu dans FAKE_GH_GIT comme GitHub le donne : les
@@ -290,6 +332,9 @@ answer() { # opération
 case "${1:-} ${2:-}" in
   "pr view") shift 2 && pr_view "$@" ;;
   "pr edit") shift 2 && pr_edit "$@" ;;
+  "pr checks") shift 2 && pr_checks "$@" ;;
+  "pr merge") shift 2 && pr_merge "$@" ;;
+  "issue view") shift 2 && issue_view "$@" ;;
   "api graphql") shift 2 && api_graphql "$@" ;;
   "api user") j -nc --arg login "$user" --arg type "${FAKE_GH_USER_TYPE:-User}" '{login: $login, type: $type}' ;;
   "api repos/"*) shift && api_repo "$@" ;;

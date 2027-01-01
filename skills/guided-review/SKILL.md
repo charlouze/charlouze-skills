@@ -1,13 +1,13 @@
 ---
 name: guided-review
-description: Review a PR with the human in two phases, in a strict format: in the reading phase, present the trivial items in one line each, then in full the points of attention and a rework's answers to the human's comments, and collect the human's verdicts in any order; then open the checking phase on a test plan, prepare and launch the test environments only once the human accepts it, and present the manual checks, each with its environment, the human's gesture and what to look at; prepare a test environment whenever the human asks for one; then show the submission and post it as a single GitHub review, under the human's name, when they say so.
+description: Review a PR with the human in two phases, in a strict format: in the reading phase, present the trivial items in one line each, then in full the points of attention and a rework's answers to the human's comments, and collect the human's verdicts in any order; then open the checking phase on a test plan, prepare and launch the test environments only once the human accepts it, and present the manual checks, each with its environment, the human's gesture and what to look at; prepare a test environment whenever the human asks for one; then show the submission, post it as a single GitHub review, under the human's name, when they say so, and merge the PR when that review approves it.
 argument-hint: "[PR]"
 disable-model-invocation: true
 ---
 
 # Guided review
 
-The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** a PR submits to them: its **points of attention**, a rework's answers to the human's comments, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the answers. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the PR's last commit, once they accept your **test plan**. Until the recap, they may also ask for a test environment to try what they want. You list the **trivial** items, those step 2 lets you propose to accept without presenting them in full, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review. Once every item has one, you show the **submission**, a single review, and post it under the human's name when they say so, so that `/rework-pr`, run afterwards in any session, reads it like any other review.
+The human runs the **guided review** in a fresh session after a run or a rework, to judge with you the **items** a PR submits to them: its **points of attention**, a rework's answers to the human's comments, and its **manual checks**. The review runs in two phases. In the **reading phase**, the human judges on the diff the points of attention and the answers. In the **checking phase**, opened once each of these has a verdict, they make the manual checks in the **test environments** you prepare, at the PR's last commit, once they accept your **test plan**. Until the recap, they may also ask for a test environment to try what they want. You list the **trivial** items, those step 2 lets you propose to accept without presenting them in full, in one line each; for each other item you give its **stake**, what a wrong verdict costs, your **opinion**, and a **proposed verdict**; the human gives their **verdict**: accept it, ask for a change, or leave it **deferred**; a manual check may also be **postponed** to the next guided review. Once every item has one, you show the **submission**, a single review, and post it under the human's name when they say so, so that `/rework-pr`, run afterwards in any session, reads it like any other review. When that review approves the PR, you merge it, unless something holds the merge.
 
 The **trunk** is the branch the PR targets.
 
@@ -15,17 +15,18 @@ Write in the project's documents language, except the format's fixed marks and w
 
 ## The script
 
-`bash <this skill's directory>/scripts/guided-review.sh`, whose header gives its commands, outputs and codes. It is the only way the guided review reads the threads and posts the verdicts.
+`bash <this skill's directory>/scripts/guided-review.sh`, whose header gives its commands, outputs and codes. It is the only way the guided review reads the threads, posts the verdicts and merges the PR.
 
 - `notes <PR>`: the PR, with its `draft`, its `approval`, its `source` and its `notes`, in one ranking: every **point of attention**, from its threads or its body, by `rank`, then the **answers** (`answer`), the threads where the human wrote and a rework answered. A point is anchored (`note`, with its `path`, `start` and `line`) or free (`free`), and gives its `tickets` when it names any; an answer gives `before` and `after`, the commits around what it changed, when it ends on the line that links them. An entry with an `id` is a **thread to judge**; one without lives in the body, its `text` given, with its `check`, the exact text of its unchecked box, when its line starts on `- [ ] `. A point whose box is checked is already accepted: `notes` leaves it out.
-- `submit <PR> <file>`: posts the review from a submission file.
+- `submit <PR> <file>`: posts the review from a submission file, and gives its link and its `event` as submitted.
+- `merge <PR> <commit> [<ticket>…]`: waits for a CI under way, then merges the PR at that commit, unless something holds it, an awaited ticket still open included.
 
 **The script acts under the human's identity, always.** It drops `GH_TOKEN` and `GITHUB_TOKEN` itself, so `gh` falls back on the human's own account. Run it as your instructions run any `gh` command, identity wrapper included: the script overrides it. On **code 4**, the identity is not a user: tell the human to log in with `gh auth login`, in a `bash` block of its own, and stop.
 
 **What you read yourself**, posting nothing:
 
 - the PR's diff, by `git` (`git fetch`, then `git diff origin/<trunk>...origin/<head>`);
-- the PR's body (`gh pr view <PR> --json body`), for its manual checks, and for the mark and rank of a body point that has no `check`;
+- the PR's body (`gh pr view <PR> --json body`), for its manual checks, for the mark and rank of a body point that has no `check`, and for the tickets the merge awaits;
 - the ADRs and the functional specs its items touch;
 - the change spec, when there is one: the parent of the tickets the body closes, unless that parent is a lot. Without one, read those tickets: they stand for the change spec.
 
@@ -47,7 +48,7 @@ At any time until the recap, in either phase or during the submission, whether o
 
 ### 1. Read the PR
 
-Run `notes` on the PR the human names, else the PR of the current branch. Save its output to a file outside the repo.
+Run `notes` on the PR the human names, else the PR of the current branch. Save its output to a file outside the repo. Right before it, `git fetch`, and note the full hash of `origin/<head>`, the **commit read**: the only one step 6 posts on, and step 7 merges.
 
 **A draft or approved PR is not reviewed.** Say which it is, give what comes next, and stop:
 
@@ -236,27 +237,53 @@ Done when the human has seen the submission as it will be posted.
 
 ### 6. Post
 
-The human says when to post: `Poste la review`, or `Poste la review : <event>` to change the event, one of `Commenter`, `Demander des changements` or `Approuver`. Nothing is posted before every item has a verdict other than `en suspens`: asked earlier, name the items that lack one. Then run `submit`, and note the review's link and event.
+The human says when to post: `Poste la review`, or `Poste la review : <event>` to change the event, one of `Commenter`, `Demander des changements` or `Approuver`. Nothing is posted before every item has a verdict other than `en suspens`: asked earlier, name the items that lack one.
 
-- **Code 1** with a `review` link: the review is posted, and `failed` names what was not done after it (a thread to resolve, the boxes to check): tell the human, who does it by hand.
+Right before `submit`, `git fetch`, and compare `origin/<head>` with the commit read. When they differ, post nothing: tell the human which commits arrived, then resume from step 1, through to a new submission that they say to post.
+
+- An item already listed keeps its number, and its verdict too, unless the new commits change what it bears on; a new item takes the next number. Present only the items without a verdict.
+- Bring the test environments in place to the PR's new last commit before a check is made in them.
+- When step 1 finds the PR a draft or approved, say so as it does, then go to step 8 instead of stopping.
+
+Then run `submit`, and note the review's link and event.
+
+- **Code 1** with a `review` link: the review is posted, and `failed` names what was not done after it (a thread to resolve, the boxes to check): tell the human, who does it by hand. It holds no merge.
 - **Code 5**, refused: fix what its reason names and show the submission again.
 - **Code 1** without a link: nothing is posted; show the error. GitHub allows one pending review per person on a PR: when the human already has one, they submit or discard it, then they say to post again.
 
 Done when the review is posted, or the error shown.
 
-### 7. Recap
+### 7. Merge
+
+Only when the `event` that `submit` gave is `APPROVE`: the human's approval in this review is their go-ahead. After any other event, one asked as `APPROVE` and posted as `COMMENT` included, or with nothing posted, go to step 8. A postponed manual check holds nothing.
+
+1. **The awaited tickets.** Read the PR's body again, and list the ticket that each point saying not to merge without a ticket waits for, in whatever words of the documents language, its box checked or not: accepting the point does not deliver the ticket. It is the ticket the text names, not those the point opens on after its rank. Leave out a ticket the PR itself closes, on a `Closes #<ticket>` line.
+2. **A conflict with the trunk.** Look for one, as **The script** says. With a conflict, do not merge.
+3. **The merge.** Run `merge` with the PR, the commit read, and the numbers of the awaited tickets, without their `#`. It lasts as long as the CI under way: tell the human you wait for it, and run it in the background when your harness limits how long a command runs. When the human no longer wants to wait, stop it: the PR stays unmerged.
+
+Then, by what it gives:
+
+- `merged` true: the PR is merged. False: GitHub took the merge but has not done it yet, a merge queue for instance: say so, never that the PR is merged.
+- **Code 5**, held: its reason names what holds the merge.
+- **Code 1**, failed: show the error, look again for a conflict, since the trunk may have moved during the wait, and read the PR's state (`gh pr view <PR> --json state`), since the failure may come after the merge.
+
+Never merge in another way, nor try again without the human's word. The review stays posted in every case.
+
+Done when the PR is merged, or you know what kept it from being merged.
+
+### 8. Recap
 
 The test environments stay in place until the recap, so that the human can redo a check while reading the submission. Just before it, shut down and delete them. Then, when you used the main repository, or set changes aside in it, bring it back as **Return** of [checking-phase.md](checking-phase.md) says, its last look for changes included.
 
 End on this recap:
 
-- the PR, with its review's link and event, or that nothing is posted, and why;
+- the PR, with its review's link and event, or that nothing is posted, and why; then, after an approval, that it is merged, or what kept it from being merged;
 - the postponed checks, each with its reason;
 - the test environments shut down and deleted, what is left and why, and, when you set changes aside in the main repository, what became of them: put back, or the name and commit of each stash kept; and any stash an interrupted session left;
 - what failed after the submission, still to do by hand;
-- last, what comes next. Run `notes` again for the PR's `approval`, look again for a conflict with the trunk, then give the first that fits:
+- last, what comes next: nothing for a merged PR, or for one GitHub is about to merge. Otherwise, run `notes` again for the PR's `approval`, look again for a conflict with the trunk, then give the first that fits:
   1. `/rework-pr <PR>`, when the posted review, another reviewer's, or a comment the human makes by hand requests a change, or when the PR conflicts with the trunk;
-  2. `gh pr merge <PR> --merge`, in a `bash` block of its own, when the PR is approved;
+  2. when the PR is approved and step 7 did not merge it, what to do about what held it: for a failed CI, run it again, or, when the code is at fault, request the change in a review by hand, which withdraws the approval, then `/rework-pr <PR>`; deliver the awaited ticket; look at the commit that arrived since; or settle the error shown. Then the merge command, for the human to run once that is done, `gh pr merge <PR> --merge --match-head-commit <commit>`, in a `bash` block of its own, `<commit>` being the commit read, or the one that arrived since, once they have looked at it;
   3. otherwise, what the approval still lacks: the review not posted, the human's own approval, when the review was posted as a comment, an earlier request for changes of theirs still standing included, or another reviewer's. GitHub refuses an author's approval of their own PR: when the human is its author, say so.
 
 Done when each item above is given, or "nothing" for an empty one.

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Le script de la revue guidée : il lit une PR et ses points d'attention, et y
-# poste les verdicts de l'humain. Il est le seul à lire les points d'attention de
-# la revue guidée et le seul à poster ses verdicts. La PR et son approbation, la
+# Le script de la revue guidée : il lit une PR et ses points d'attention, y
+# poste les verdicts de l'humain et fusionne la PR que l'humain vient d'approuver.
+# Il est le seul à lire les points d'attention de la revue guidée et le seul à
+# poster ses verdicts. La PR et son approbation, la
 # marque de l'agent, la lecture des fils de revue et la ligne `🔀`, il les tient de
 # `scripts/pull-request.sh`, à la racine du plugin, qu'il partage avec
 # `rework-pr.sh`, le script de la reprise.
 #
 #   guided-review.sh notes <PR>
 #   guided-review.sh submit <PR> <fichier>
+#   guided-review.sh merge <PR> <commit> [<ticket>…]
 #
 # Il agit toujours sous l'identité de l'humain : il retire `GH_TOKEN` et
 # `GITHUB_TOKEN` de son environnement avant tout `gh`, si bien que `gh` retombe
@@ -85,10 +87,26 @@
 # il va jusqu'au bout. Il écrit un document JSON :
 #   {"review": "<lien>", "event": "<événement soumis>", "failed": ["resolve <id>" | "checks", …]}
 #
+# `merge` fusionne la PR en commit de fusion, au commit donné, par son hash entier,
+# et à lui seul : celui que l'humain a relu, que l'appelant a noté en lisant la PR.
+# Le commit auquel GitHub rattache la revue ne suffirait pas : c'est le dernier au
+# moment de la poster, que l'humain n'a peut-être pas lu. L'appelant ne lance
+# `merge` qu'après une revue soumise avec `APPROVE`, et donne les tickets que la PR
+# attend, ceux que nomment ses points « ne pas fusionner sans <ticket> » : eux se
+# lisent dans la langue des documents, ce que ce script ne sait pas faire. Il attend la fin d'une CI en
+# cours, sans limite de durée. Il refuse de fusionner, avec la raison : une PR qui
+# a un autre dernier commit ; une PR qui n'est pas approuvée dans son ensemble ; un
+# ticket attendu encore ouvert ; une CI en échec, annulée comprise. Une PR sans CI
+# n'attend rien. Il ne cherche pas de conflit avec le tronc : GitHub refuse alors
+# la fusion. Il écrit un document JSON :
+#   {"merged": true | false}
+# false : GitHub a pris la demande sans fusionner encore (une file de fusion).
+#
 # Code : 0 fait, 1 échec de `gh` (pour `submit`, après la soumission : ce qui a
-# échoué est dans `failed`), 2 usage, 4 identité qui n'est pas un utilisateur,
-# 5 soumission refusée (la raison sur la sortie d'erreur). En échec, `notes`
-# n'écrit rien sur sa sortie.
+# échoué est dans `failed` ; pour `merge`, la PR est peut-être déjà fusionnée, quand
+# seule la lecture de son état, après la fusion, a échoué), 2 usage, 4 identité qui
+# n'est pas un utilisateur, 5 soumission ou fusion refusée (la raison sur la sortie
+# d'erreur). En échec, `notes` n'écrit rien sur sa sortie.
 #
 # Demande bash 4.4 ou plus récent, gh et jq.
 
@@ -112,7 +130,8 @@ leave() { # code message
 
 usage() {
   leave 2 "usage: guided-review.sh notes <PR>
-       guided-review.sh submit <PR> <file>"
+       guided-review.sh submit <PR> <file>
+       guided-review.sh merge <PR> <commit> [<ticket>...]"
 }
 
 # jq natif sous Windows écrit ses fins de ligne en CRLF.
@@ -294,6 +313,45 @@ submit() { # PR fichier
   [ ${#failed[@]} -eq 0 ] || { decided=yes && exit 1; }
 }
 
+# La raison de ne pas fusionner, vide quand rien ne s'y oppose ; `ci-pending` quand
+# seule une CI en cours reste à attendre.
+merge_hold() { # PR commit ticket…
+  local number=$1 commit=$2 head approval ticket state ci
+  shift 2
+  head=$(gh pr view "$number" --json headRefOid,statusCheckRollup)
+  [ "$(j -r .headRefOid <<<"$head")" = "$commit" ] || { echo "the PR's last commit is no longer $commit" && return; }
+  approval=$(pull_request "$number" | j -r .approval)
+  [ "$approval" = approved ] || { echo "the PR is not approved: $approval" && return; }
+  for ticket in "$@"; do
+    state=$(gh issue view "$ticket" --json state | j -r .state)
+    [ "$state" != OPEN ] || { echo "#$ticket is still open" && return; }
+  done
+  # `gh pr checks` sort en erreur pour une PR sans CI : elle se reconnaît avant.
+  [ "$(j '.statusCheckRollup // [] | length' <<<"$head")" -gt 0 ] || return 0
+  ci=$(gh pr checks "$number" --json name,bucket)
+  j -r '
+    (map(select(.bucket | IN("fail", "cancel")) | .name) | unique) as $failed
+    | if ($failed | length) > 0 then "the CI failed: \($failed | join(", "))"
+      elif any(.[]; .bucket == "pending") then "ci-pending"
+      else "" end' <<<"$ci"
+}
+
+merge() { # PR commit ticket…
+  local human hold state
+  identify
+  # Tout est relu après l'attente : l'approbation ou le dernier commit ont pu changer.
+  # `hold` se lit hors de toute condition, où `set -e` ne vaudrait plus.
+  hold=$(merge_hold "$@")
+  while [ "$hold" = ci-pending ]; do
+    gh pr checks "$1" --watch --fail-fast >/dev/null || true
+    hold=$(merge_hold "$@")
+  done
+  [ -z "$hold" ] || leave 5 "merge refused: $hold"
+  gh pr merge "$1" --merge --match-head-commit "$2" >&2
+  state=$(gh pr view "$1" --json state)
+  j -c '{merged: (.state == "MERGED")}' <<<"$state"
+}
+
 [ $# -ge 1 ] || usage
 command=$1
 shift
@@ -305,6 +363,11 @@ case $command in
   submit)
     [ $# -eq 2 ] && [[ "$1" =~ ^[0-9]+$ ]] && [ -f "$2" ] || usage
     submit "$1" "$2"
+    ;;
+  merge)
+    [ $# -ge 2 ] && [[ "$2" =~ ^[0-9a-f]{40}$ ]] || usage
+    for number in "$1" "${@:3}"; do [[ "$number" =~ ^[0-9]+$ ]] || usage; done
+    merge "$@"
     ;;
   *) usage ;;
 esac
