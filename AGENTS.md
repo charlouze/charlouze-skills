@@ -42,7 +42,7 @@ Domain docs in change specs: during any grilling, whichever skill runs it, also 
 
 Question rounds: before you put questions to the human in rounds, whichever skill asks them (a grilling, `/adopt-context`'s series, `/roadmap`), also follow `docs/agents/question-rounds.md`.
 
-Setup version: d0ab4ce22c6b1225283af421a04baaa67ed868f9
+Setup version: 9cc522b40d4cd9bc037cd3b6da862d0913a6516d
 
 ## README
 
